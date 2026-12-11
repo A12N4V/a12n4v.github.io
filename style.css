@@ -226,6 +226,12 @@ a:hover { color: var(--acc-ink); }
 .cards { max-width: var(--maxw); margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: clamp(14px, 2vw, 24px); }
 .card { display: flex; flex-direction: column; border: 1px solid var(--night-rule); background: #070605; transition: border-color 0.3s ease; }
 .card:hover { border-color: var(--bone-mut); }
+/* a card whose title is a link: the whole card is the click target */
+.card:has(.card__go) { position: relative; cursor: pointer; }
+.card__go { color: inherit; text-decoration: none; }
+.card__go::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card__go:focus-visible { outline: none; }
+.card:has(.card__go:focus-visible) { border-color: var(--acc, var(--bone-mut)); }
 .card__art { display: block; width: 100%; aspect-ratio: 4 / 3; background: #000; image-rendering: pixelated; border-bottom: 1px solid var(--night-rule); }
 .card__body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .card__meta { margin: 0; display: flex; gap: 14px; align-items: center; color: var(--bone-mut); font-size: 12px; flex-wrap: wrap; }
