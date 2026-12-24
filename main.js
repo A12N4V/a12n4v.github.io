@@ -1,15 +1,15 @@
 // a12n4v.github.io
-// 1. Origins: three pencil sketches (Delhi, Irvine, San Francisco) are drawn in
-//    as the section scrolls: strokes first, then shading, along a fluid front.
-// 2. Inspirations: each thinker is a small ink machine, dithered live on paper.
-//    Most of them recurse.
-// 3. Project cards: public-domain paintings, dithered with an 8x8 Bayer matrix
-//    in each card's own ink, on black.
-// 4. Seams between light and dark sections are Bayer gradients.
-// 5. Post-AI: a clean title, "The post-AI era"; then the page dissolves in
-//    blocks into Google's 2015 DeepDream frames,
-//    zoomed and cross-faded with the scroll, posterised through the same dither.
-//    Text hallucinates, then the page wakes up at the contact.
+// The opening, then a run of posters. Each poster is one machine:
+// 1. map      the network in loose squares; pick a line or a station
+// 2. deha     marble statue; a lens (or the idle scan) shows the body inside
+// 3. sema     3D bust in riso halftone; EEG lines that can be plucked
+// 4. kula     two-colour woodcut; a graph whose nodes can be dragged
+// 5. lineage  Wiener, Uexkull, Turing and Cajal, paired with the stations; the
+//             line of squares along the bottom; the post-AI dream; the touch
+// 6. hermes   the Semaphora mark, engraved and lit by the pointer
+// 7. seams    dithered fades, and the retro wipes driven by the scroll
+// Everything draws only while near the viewport, and holds still for
+// prefers-reduced-motion (the pointer still works).
 (() => {
   'use strict';
 
@@ -20,6 +20,7 @@
   const hash = (i, j) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const BAYER = [0, 48, 12, 60, 3, 51, 15, 63, 32, 16, 44, 28, 35, 19, 47, 31, 8, 56, 4, 52, 11, 59, 7, 55, 40, 24, 36, 20, 43, 27, 39, 23, 2, 50, 14, 62, 1, 49, 13, 61, 34, 18, 46, 30, 33, 17, 45, 29, 10, 58, 6, 54, 9, 57, 5, 53, 42, 26, 38, 22, 41, 25, 37, 21].map((b) => (b + 0.5) / 64);
   const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const TAU = Math.PI * 2;
   const images = new Map();
   const load = (src) => {
     if (!images.has(src)) images.set(src, new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }));
@@ -67,7 +68,7 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
         if (open) idx.querySelector('a').focus(); else if (idx.contains(document.activeElement)) btn.focus();
       };
       btn.addEventListener('click', () => setOpen(idx.hidden));
-      idx.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+      idx.addEventListener('click', (e) => { if (e.target.closest('a, button')) setOpen(false); }, true);
       addEventListener('keydown', (e) => { if (e.key === 'Escape' && !idx.hidden) setOpen(false); });
     }
     let lastY = scrollY;
@@ -78,632 +79,840 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
     bar.addEventListener('focusin', () => bar.classList.remove('bar--away'));
     const links = [...bar.querySelectorAll('.bar__nav a')];
     const spy = new IntersectionObserver((es) => es.forEach((e) => {
-      if (e.isIntersecting) links.forEach((a) => (a.getAttribute('href') === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      if (!e.isIntersecting) links.forEach((a) => { if (a.getAttribute('href') === '#' + e.target.id) a.removeAttribute('aria-current'); });
+      else links.forEach((a) => (a.getAttribute('href') === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     }), { rootMargin: '-45% 0px -50% 0px' });
     links.forEach((a) => { const sec = document.querySelector(a.getAttribute('href')); if (sec) spy.observe(sec); });
   })();
 
-  // ---- 1. origins -----------------------------------------------------------
-  (() => {
-    const sec = document.getElementById('origins');
-    if (!sec) return;
-    const cv = sec.querySelector('.origins__cv'), plates = [...sec.querySelectorAll('.origins__plates img')], stops = [...sec.querySelectorAll('.origins__route li')], route = sec.querySelector('.origins__route');
-    const FOCUS = [[0.5, 0.42], [0.42, 0.52], [0.4, 0.42]];
-    // scroll progress through the pinned section -> scene position (-1 blank, 0 Delhi, 1 Irvine, 2 SF)
-    const KEYS = [[0, -1], [0.1, 0], [0.28, 0], [0.48, 1], [0.6, 1], [0.8, 2], [1, 2]];
-    const sceneAt = (q) => { if (q <= 0) return -1; for (let i = 1; i < KEYS.length; i++) if (q <= KEYS[i][0]) { const [a, sa] = KEYS[i - 1], [b, sb] = KEYS[i]; return sa + (sb - sa) * smooth(a, b, q); } return 2; };
-
-    const gl = cv.getContext('webgl', { antialias: false, alpha: false });
-    let u = null, tex = [], shown = -2, intro = 0, s = -1, last = 0, active = false, raf = 0;
-    const setStop = (k) => {
-      if (k === shown) return; shown = k;
-      stops.forEach((li, i) => li.classList.toggle('is-on', i === k));
-      plates.forEach((im, i) => im.classList.toggle('is-on', i === k));
+  // ---- shared: a drawing loop that runs only near the viewport --------------
+  root.classList.add('js');
+  // draw(t, dt) is called every frame, or only on demand when motion is reduced
+  function runner(el, draw, margin = '60px 0px') {
+    let on = false, raf = 0, last = 0, t = reduced ? 6 : 0; const host = el.closest('.stn'), live = () => on && !(host && host.classList.contains('is-off'));
+    const frame = (now) => {
+      raf = 0; const dt = reduced ? 0 : Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
+      draw(t, dt);
+      if (live() && !reduced && !document.hidden) raf = requestAnimationFrame(frame);
     };
-    if (gl) {
+    const kick = () => { if (live() && !raf) { last = 0; raf = requestAnimationFrame(frame); } };
+    near(el, (v) => { on = v; kick(); }, margin); if (host) host.addEventListener('stage', kick);
+    addEventListener('resize', kick); document.addEventListener('visibilitychange', kick);
+    return kick;
+  }
+  // pointer position inside an element, in CSS px
+  function pointer(el, kick) {
+    const p = { x: 0, y: 0, on: false };
+    const set = (e) => { const r = el.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; p.on = true; if (reduced) kick(); };
+    el.addEventListener('pointermove', set); el.addEventListener('pointerdown', set);
+    ['pointerleave', 'pointercancel'].forEach((n) => el.addEventListener(n, () => { p.on = false; if (reduced) kick(); }));
+    return p;
+  }
+  const fitCanvas = (cv, max = 1.5) => {
+    const s = Math.min(devicePixelRatio || 1, max), w = Math.max(1, Math.round(cv.clientWidth * s)), h = Math.max(1, Math.round(cv.clientHeight * s));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return s;
+  };
+  // a full-poster shader over a set of images, loaded when the poster gets near
+  function shaderPoster(sec, cv, frag, srcs, update) {
+    let go = null; const api = { kick: () => go && go() };
+    const io = near(sec, async (on) => {
+      if (!on || go) return; go = () => {}; io.disconnect();
+      const gl = cv.getContext('webgl', { antialias: false, alpha: true });
+      if (!gl) return;
       try {
-        u = program(gl, `precision mediump float;
-uniform vec2 u_res; uniform float u_t, u_x, u_ha, u_px; uniform sampler2D u_a, u_b; uniform vec3 u_fa, u_fb;
-${GLSL_LIB}
-vec2 fit(vec2 uv, vec3 f) {
-  float sa = u_res.x / u_res.y, ia = 1.5;
-  vec2 s = sa > ia ? vec2(1.0, ia / sa) : vec2(sa / ia, 1.0);   // cover
-  if (s.x < 0.54) s *= 0.54 / s.x;                               // portrait: show more, let paper fill the rest
-  s /= f.z;
-  vec2 c = vec2(clamp(f.x, s.x * 0.5, 1.0 - s.x * 0.5), s.y < 1.0 ? clamp(f.y, s.y * 0.5, 1.0 - s.y * 0.5) : 0.5);
-  return c + (uv - 0.5) * s;
-}
-float gray(sampler2D t, vec2 uv) { if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0; return texture2D(t, uv).r; }
-void main() {
-  vec2 uv = vec2(gl_FragCoord.x / u_res.x, 1.0 - gl_FragCoord.y / u_res.y);
-  vec2 fl = vec2(fbm(uv * 3.0 + vec2(u_t * 0.04, 0.0)), fbm(uv * 3.0 + vec2(5.2, 1.3) - u_t * 0.03));
-  float gb0 = gray(u_b, fit(uv, u_fb));
-  // when each pixel arrives: dark strokes first, paper last, along a flowing front
-  float T = 0.5 * gb0 + 0.5 * fbm(uv * vec2(4.0, 3.0) + 2.0 * fl + u_t * 0.02);
-  float W = 0.16, front = clamp((u_x * (1.0 + W) - T) / W, 0.0, 1.0), band = front * (1.0 - front) * 4.0;
-  vec2 warp = (fl - 0.5) * 0.035 * band;
-  float gb = gray(u_b, fit(uv + warp, u_fb));
-  float ga = u_ha > 0.5 ? gray(u_a, fit(uv + warp * 0.6, u_fa)) : 1.0;
-  float m = step(b8(gl_FragCoord.xy / u_px), front);
-  float g = mix(ga, gb, m);
-  // pencil hatching runs ahead of the front, underdrawing what is coming
-  float hatch = step(0.62, fract((gl_FragCoord.x + gl_FragCoord.y) / (4.0 * u_px)));
-  g = mix(g, min(g, gb * 0.8 + 0.2), hatch * band * (1.0 - m));
-  gl_FragColor = vec4(mix(vec3(0.047, 0.039, 0.035), vec3(0.922, 0.902, 0.863), g), 1.0);
-}`);
-        gl.uniform1i(u.u_a, 0); gl.uniform1i(u.u_b, 1);
-      } catch (e) { console.warn('origins: no shader', e.message); u = null; }
-    }
-    if (u) Promise.all(plates.map((im) => load(im.currentSrc || im.src))).then((ims) => { tex = ims.map((im) => texture(gl, im)); sec.classList.add('gl'); kick(); }).catch(() => {});
+        const u = program(gl, frag), ims = await Promise.all(srcs.map(load));
+        ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); if (u['u_' + i]) gl.uniform1i(u['u_' + i], i); });
+        sec.classList.add('gl');
+        go = runner(sec, (t, dt) => {
+          const s = fitCanvas(cv); gl.viewport(0, 0, cv.width, cv.height);
+          gl.uniform2f(u.u_res, cv.width, cv.height); if (u.u_t) gl.uniform1f(u.u_t, t); if (u.u_s) gl.uniform1f(u.u_s, s);
+          update(gl, u, s, t, dt); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        });
+      } catch (e) { console.warn(sec.className, e.message); }
+    }, '900px 0px');
+    return api;
+  }
+  // where an image of a given aspect sits when contained in a slot, in canvas px
+  function contain(slot, cv, aspect, s) {
+    const a = slot.getBoundingClientRect(), b = cv.getBoundingClientRect(), w = Math.min(a.width, a.height * aspect), h = w / aspect;
+    s /= b.width / cv.clientWidth || 1; // the ride scales whole stations as they come and go
+    return [(a.left - b.left + (a.width - w) / 2) * s, (a.top - b.top + (a.height - h) / 2) * s, w * s, h * s];
+  }
+  const ease = (a, b, dt, k) => a + (b - a) * (reduced ? 1 : 1 - Math.exp(-dt * k));
 
-    function frame(now) {
-      raf = 0;
-      const dt = Math.min(100, now - (last || now)); last = now;
-      const vh = innerHeight, r = sec.getBoundingClientRect();
-      const q = -r.top / Math.max(1, r.height - vh);
-      // Delhi sketches itself in once the section arrives; after that, the scroll leads
-      if (r.top < vh * 0.5) intro = Math.min(1, intro + dt / 4200);
-      const target = Math.max(sceneAt(q), -1 + intro);
-      s = reduced ? target : s + (target - s) * (1 - Math.exp(-dt / 420));
-      const k = Math.round(clamp(s, 0, 2));
-      setStop(k);
-      route.style.setProperty('--route', clamp(s / 2).toFixed(3));
-      if (u && tex.length) {
-        const scale = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(cv.clientWidth * scale), h = Math.round(cv.clientHeight * scale);
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
-        let i = Math.floor(s), x = s - i; if (i >= 2) { i = 1; x = 1; }
-        const zoom = (j) => 1 + 0.035 * clamp(s - j + 1, 0, 2);   // a slow push-in on each sketch
-        gl.uniform2f(u.u_res, w, h); gl.uniform1f(u.u_t, reduced ? 0 : now / 1000); gl.uniform1f(u.u_x, x); gl.uniform1f(u.u_px, 2 * scale);
-        gl.uniform1f(u.u_ha, i >= 0 ? 1 : 0);
-        if (i >= 0) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.uniform3f(u.u_fa, ...FOCUS[i], zoom(i)); }
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[i + 1]); gl.uniform3f(u.u_fb, ...FOCUS[i + 1], zoom(i + 1));
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-      if (active && !document.hidden) raf = requestAnimationFrame(frame);
+  // ---- 1. map -----------------------------------------------------------------
+  // The network as loose squares on black: every line is a run of cells on a ten
+  // unit grid, every station an 11 x 11 sigil in a warm frame, and in the middle a
+  // window that prints the picture of whichever station is picked, in five flat inks.
+  (() => {
+    const dlg = document.querySelector('dialog.map'); if (!dlg) return;
+    const box = dlg.querySelector('.map__box'), sts = [...dlg.querySelectorAll('.st')], btns = [...dlg.querySelectorAll('[data-line]')];
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.className = 'map__net'; cv.setAttribute('aria-hidden', 'true'); box.prepend(cv);
+    const INK = { M: '#f0391c', C: '#5b83ff', L: '#46b065' }, CREAM = '#f6efe0', HOT = '#f97f3a', WARM = '#4a4038';
+    const SIGIL = {
+      biology: '..#ooooo#../...#...#.../.....#...../...#...#.../..#ooooo#../..#.....#../..#ooooo#../...#...#.../.....#...../...#...#.../..#ooooo#..',
+      maths: '##########./##......##./.##......o./..##......./...##....../....##...../...##....../..##......./.##......o./##......##./##########.',
+      code: '.........../##........./.##......../..##......./...##....../....##...../...##....../..##......./.##..ooooo./##...ooooo./...........',
+      irvine: '.....#...../...##o##.../.##ooooo##./###########/.#..#.#..#./.#..#.#..#./.#..#.#..#./.#..#.#..#./.#..#.#..#./###########/ooooooooooo',
+      feedback: '...#####.../..#.....#../.#.......#./#.........#/#....o....#/#...ooo...#/#....o..#.#/#.......###/.#.......#./..#......../...#####...',
+      sema: '.........../....#....../....#....../...#.#...../...#.#...o./###..#..#.#/.....#.#.../......##.../......#..../.........../ooooooooooo',
+      kula: 'ooo.....ooo/o#o.....o#o/ooo.....ooo/...#...#.../....ooo..../....o#o..../....ooo..../...#...#.../ooo.....ooo/o#o.....o#o/ooo.....ooo',
+      signs: '.........../...#####.../.##.....##./#...ooo...#/#..oo#oo..#/#..o###o..#/#..oo#oo..#/#...ooo...#/.##.....##./...#####.../...........',
+      homonin: '....ooo..../....ooo..../.....o...../..#######../.#.#####.#./#..##o##..#/...#####.../...##.##.../...#...#.../...#...#.../..##...##..',
+      twins: '.ooo...###./.ooo...###./..o.....#../ooooo.#####/o.o.o.#.#.#/..o.....#../..o.....#../.o.o...#.#./.o.o...#.#./.o.o...#.#./...........',
+      ai: '..#..#..#../.#########./.#.......#./##...o...##/.#...o...#./.#.ooooo.#./.#...o...#./##...o...##/.#.......#./.#########./..#..#..#..',
+    };
+    Object.keys(SIGIL).forEach((k) => { SIGIL[k] = SIGIL[k].split('/'); });
+    const PIC = { homonin: 'posters/deha.webp', twins: 'posters/deha-x.webp', sema: 'posters/bust.webp', kula: 'posters/kula.webp', signs: 'posters/hermes.webp' }, REST = 'persona-frons.webp';
+    const RISO = [[8, 9, 20], [24, 44, 150], [56, 128, 70], [214, 196, 150], [240, 234, 222]];
+    let line = '', over = null, cells = null, key = '', beat = 0, timer = 0, pic = null, asked = '';
+
+    // print a picture small, in five inks, with grain in place of tone
+    function print(name) {
+      const src = 'assets/img/' + (PIC[name] || REST); if (src === asked) return; asked = src;
+      load(src).then((im) => {
+        if (asked !== src) return; const w = 125, h = 78, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+        const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s, tall = im.naturalHeight > im.naturalWidth;
+        x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.drawImage(im, (w - dw) / 2, tall ? -dh * 0.04 : (h - dh) / 2, dw, dh);
+        const px = x.getImageData(0, 0, w, h), d = px.data, L = []; for (let i = 0; i < d.length; i += 4) L.push(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
+        const so = [...L].sort((a, b) => a - b), lo = so[Math.floor(L.length * 0.03)], hi = so[Math.floor(L.length * 0.97)];
+        L.forEach((v, i) => { const q = RISO[Math.round(clamp((v - lo) / Math.max(20, hi - lo) + (hash(i, 3) - 0.5) * 0.24) * 4)]; d[i * 4] = q[0]; d[i * 4 + 1] = q[1]; d[i * 4 + 2] = q[2]; d[i * 4 + 3] = 255; });
+        x.putImageData(px, 0, 0); pic = c; if (reduced) draw();
+      }).catch(() => {});
     }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    near(sec, (on) => { active = on; last = 0; kick(); }, '50% 0px');
-    addEventListener('resize', kick);
-    document.addEventListener('visibilitychange', kick);
+    // walk each drawn path and keep the grid cells it crosses
+    function walk(tall) {
+      const u = tall ? 6 : 10;
+      return [...dlg.querySelectorAll(`.map__svg--${tall ? 'tall' : 'wide'} .track`)].map((p) => {
+        const out = [], len = p.getTotalLength(); let was = '';
+        for (let s = 0; s <= len; s += 1) { const q = p.getPointAtLength(s), x = Math.round(q.x / u) * u, y = Math.round(q.y / u) * u, k = x + ',' + y; if (k !== was) { out.push(x, y); was = k; } }
+        return { id: p.parentNode.dataset.ln, next: p.classList.contains('track--next'), u, pts: out };
+      });
+    }
+    function draw() {
+      const W = box.clientWidth, H = box.clientHeight, tall = innerWidth < 1280, s = Math.min(2, devicePixelRatio || 1); if (!W) return;
+      const k = `${W}x${H}${tall}`; if (k !== key) { key = k; cells = walk(tall); cv.width = Math.round(W * s); cv.height = Math.round(H * s); }
+      const f = tall ? 1 : W / 1200, lit = (id) => (over ? over.lines.includes(id) : !line || line === id), amp = reduced ? 0 : tall ? 0.45 : 0.8;
+      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, W, H); beat++;
+      cells.forEach((c, n) => {
+        const a = c.u * f * 0.78, m = c.pts.length / 2, reach = reduced ? m : beat * 5; g.fillStyle = INK[c.id];
+        for (let i = 0; i < m && i < reach; i++) {
+          const run = !reduced && ((i - beat + 9999) % 26) < 3, j = (q) => (hash(i * 7 + q + n * 991, beat) - 0.5) * 2 * amp;
+          if (c.next && (i % 2 || (!reduced && hash(i + n * 77, beat >> 2) < 0.25))) continue;
+          g.globalAlpha = lit(c.id) ? 1 : 0.18; g.fillStyle = run && lit(c.id) && !c.next ? CREAM : INK[c.id];
+          g.fillRect(c.pts[i * 2] * f - a / 2 + j(1), c.pts[i * 2 + 1] * f - a / 2 + j(2), a, a);
+        }
+      });
+      const b0 = tall && box.getBoundingClientRect();
+      sts.forEach((el) => {
+        const t = el.tile, hub = t.lines.length > 1, on = over ? over === t : !line || t.lines.includes(line), hot = over === t || (!over && !line && t.name === 'irvine');
+        let x = t.x * f, y = t.y * f; const u = tall ? 2 : Math.max(3, Math.round((hub ? 5 : 4) * f)), n = 15 * u;
+        if (tall) { const r = el.getBoundingClientRect(); x = t.c; y = r.top - b0.top + 22; if (hub) { x = 50; g.globalAlpha = on ? 1 : 0.25; g.fillStyle = CREAM; for (let i = 14; i <= 98; i += 6) g.fillRect(i, y - 2, 4.6, 4.6); } }
+        x = Math.round(x - n / 2); y = Math.round(y - n / 2); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(x - u, y - u, n + 2 * u, n + 2 * u);
+        g.globalAlpha = on ? 1 : 0.25; g.fillStyle = hot ? HOT : WARM; g.fillRect(x, y, n, u); g.fillRect(x, y + n - u, n, u); g.fillRect(x, y, u, n); g.fillRect(x + n - u, y, u, n);
+        if (hot) { g.fillRect(x - u, y - u, 2 * u, 2 * u); g.fillRect(x + n - u, y + n - u, 2 * u, 2 * u); }
+        const G = SIGIL[t.name], buzz = !reduced && over === t;
+        for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const v = G[j][i]; if (v === '.') continue; g.fillStyle = v === 'o' ? CREAM : hub ? INK[t.lines[i % 3]] : INK[t.lines[0]]; const q = buzz ? (hash(i * 13 + j, beat) - 0.5) * u * 0.6 : 0; g.fillRect(x + (i + 2) * u + q, y + (j + 2) * u - q, u, u); }
+      });
+      if (!tall && pic) {
+        const w = 250 * f, h = 156 * f, x = Math.round(640 * f - w / 2), y = Math.round(300 * f - h / 2), T = 9;
+        g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(pic, x, y, w, h); g.fillStyle = WARM;
+        for (const [a, b] of [[x - T, y - T], [x + w + T, y - T], [x - T, y + h + T], [x + w + T, y + h + T]]) { g.fillRect(a - 5, b, 11, 1); g.fillRect(a, b - 5, 1, 11); }
+      }
+      g.globalAlpha = 1;
+    }
+    const pick = (t) => { over = t; dlg.classList.toggle('is-over', !!t); sts.forEach((e) => e.classList.toggle('is-hot', e.tile === t)); print(t ? t.name : ''); if (reduced) draw(); };
+    sts.forEach((el) => {
+      const v = (n) => parseFloat(el.style.getPropertyValue(n)), a = el.querySelector('a');
+      el.tile = { name: el.dataset.st, lines: el.dataset.on.split(' '), x: v('--x'), y: v('--y'), c: v('--c') };
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(el.tile); }); el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') pick(null); });
+      el.addEventListener('focusin', () => pick(el.tile)); el.addEventListener('focusout', () => pick(null));
+      if (a) { el.classList.add('st--go'); el.addEventListener('click', (e) => { if (!e.target.closest('a')) a.click(); }); }
+      else el.addEventListener('click', (e) => { if (e.pointerType !== 'mouse') pick(over === el.tile ? null : el.tile); });
+    });
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true'; line = on ? b.dataset.line : '';
+      btns.forEach((o) => o.setAttribute('aria-pressed', String(on && o === b)));
+      if (on) dlg.dataset.line = line; else delete dlg.dataset.line; if (reduced) draw();
+    }));
+    const open = () => { dlg.showModal(); dlg.scrollTop = 0; beat = 0; pick(null); draw(); clearInterval(timer); if (!reduced) timer = setInterval(() => { if (!document.hidden) draw(); }, 80); };
+    document.querySelectorAll('.map__open').forEach((b) => b.addEventListener('click', open));
+    dlg.addEventListener('close', () => clearInterval(timer)); addEventListener('resize', () => { if (dlg.open) draw(); });
+    dlg.addEventListener('click', (ev) => { if (ev.target.closest('.map__x, a[href^="#"]')) dlg.close(); });
   })();
 
-  // ---- 2. inspirations: ink machines ---------------------------------------
-  // Each draws in gray (ink) and red (accent) on a white offscreen canvas; the
-  // result is thresholded against the Bayer matrix into ink, accent and paper.
-  const TAU = Math.PI * 2;
-  const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);   // Park-Miller
+  // ---- 2. deha ----------------------------------------------------------------
+  (() => {
+    const sec = document.querySelector('.deha'); if (!sec) return;
+    const cv = sec.querySelector('.layer'), slot = sec.querySelector('.slot'), btn = sec.querySelector('.deha__all'), D = 'assets/img/posters/';
+    let k = 0, all = 0, open = false, x = 0, y = 0;
+    const api = shaderPoster(sec, cv, `precision highp float;
+uniform vec2 u_res, u_p, u_tilt; uniform vec4 u_r; uniform float u_t, u_s, u_k, u_all; uniform sampler2D u_0, u_1, u_2;
+${GLSL_LIB}
+float dep(vec2 q) { return texture2D(u_2, vec2(clamp(q.x, 0.002, 0.998) * 0.5, q.y)).r; }
+float mat(vec2 q) { if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 0.0; return texture2D(u_2, vec2(0.5 + clamp(q.x, 0.002, 0.998) * 0.5, q.y)).r; }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  vec2 q = (px - u_r.xy) / u_r.zw;
+  q -= u_tilt * (dep(clamp(q, 0.0, 1.0)) - 0.55) * 0.055;
+  float m = smoothstep(0.35, 0.65, mat(q));
+  vec2 c = clamp(q, 0.0, 1.0);
+  // marble, lit from wherever the pointer is
+  vec3 a = texture2D(u_0, c).rgb;
+  vec2 e = vec2(0.006, 0.0035);
+  vec2 g = vec2(dep(c + vec2(e.x, 0.0)) - dep(c - vec2(e.x, 0.0)), dep(c + vec2(0.0, e.y)) - dep(c - vec2(0.0, e.y)));
+  vec3 nrm = normalize(vec3(-g * 9.0, 1.0));
+  vec2 to = (u_p - px) / u_r.w;
+  float lit = pow(max(0.0, dot(nrm, normalize(vec3(to, 0.22)))), 2.0) * exp(-dot(to, to) * 7.0) * u_k;
+  float edge = m * (1.0 - smoothstep(0.35, 0.95, mat(q + vec2(-0.012, 0.0)) * mat(q + vec2(0.012, 0.0))));
+  vec3 marble = pow(a, vec3(1.08)) * vec3(0.98, 1.0, 1.06) + a * vec3(1.0, 0.32, 0.16) * lit * 1.5 + vec3(0.95, 0.16, 0.07) * edge * 0.5;
+  // inside: vessels pulse outward from the heart
+  vec3 b = texture2D(u_1, c).rgb;
+  float d = length((c - vec2(0.46, 0.30)) * vec2(0.57, 1.0));
+  float beat = exp(-pow(fract(d * 1.3 - u_t * 0.42) * 5.0, 2.0));
+  float red = clamp(b.r - b.b, 0.0, 1.0);
+  vec3 inside = b * 1.35 + vec3(1.0, 0.28, 0.12) * red * beat * 1.6;
+  // what is open: a lens under the pointer, or a slice that scans while idle
+  float wob = (n(px / u_s * 0.02 + u_t * 0.6) - 0.5) * 0.05;
+  float lens = 1.0 - length(px - u_p) / (u_r.w * 0.19) + wob * 2.0;
+  float sy = 0.5 - 0.5 * cos(u_t * 0.42), slice = 1.0 - abs(q.y - mix(0.08, 0.88, sy)) / 0.115;
+  float f = max(mix(slice, lens, smoothstep(0.0, 1.0, u_k)), u_all * 3.0 - 1.0 - 2.0 * (1.0 - u_all) * fbm(c * vec2(5.0, 9.0)));
+  float o = step(b8(px / (2.0 * u_s)) + 0.008, clamp(f * 5.0, 0.0, 1.0));
+  float rim = exp(-pow(f * 70.0, 2.0)) * (1.0 - u_all);
+  vec3 col = mix(marble, inside, o);
+  float al = m;
+  al = max(al, o * clamp(max(b.r, max(b.g, b.b)) * 1.6 - 0.12, 0.0, 1.0) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0));
+  float ring = rim * (u_k > 0.5 ? 1.0 : smoothstep(0.62, 0.3, abs(q.x - 0.5)));
+  col = mix(col, vec3(0.25, 0.95, 1.0), ring * 0.85); al = max(al, ring * 0.85);
+  gl_FragColor = vec4(min(col, 1.0) * al, al);
+}`, [D + 'deha.webp', D + 'deha-x.webp', D + 'deha-m.webp'], (gl, u, s, t, dt) => {
+      const r = contain(slot, cv, 0.57, s), over = p.on && p.x * s > r[0] - r[2] * 0.35;
+      k = ease(k, over ? 1 : 0, dt, 5); all = ease(all, open ? 1 : 0, dt, 2.2);
+      if (p.on) { x = ease(x, p.x, dt, 12); y = ease(y, p.y, dt, 12); }
+      const w = cv.clientWidth, h = cv.clientHeight, idle = reduced ? 0 : Math.sin(t * 0.5) * 0.5;
+      gl.uniform4f(u.u_r, ...r); gl.uniform2f(u.u_p, x * s, y * s); gl.uniform1f(u.u_k, k); gl.uniform1f(u.u_all, all);
+      gl.uniform2f(u.u_tilt, (x / w * 2 - 1) * k + idle * (1 - k), (y / h * 2 - 1) * 0.4 * k);
+    });
+    const p = pointer(sec, api.kick);
+    btn.addEventListener('click', () => { open = !open; btn.setAttribute('aria-pressed', String(open)); btn.textContent = open ? 'Back to marble' : 'See inside'; api.kick(); });
+  })();
+
+  // ---- 3. sema ----------------------------------------------------------------
+  (() => {
+    const sec = document.querySelector('.sema'); if (!sec) return;
+    const cv = sec.querySelector('.sema__head'), lines = sec.querySelector('.sema__lines'), txt = sec.querySelector('.stn__txt'), g = lines.getContext('2d');
+    // electrodes on the head surface, 10-20 positions (approximate)
+    const EL = [['Fp1', -0.12, 0.756, 0.389], ['Fp2', 0.118, 0.755, 0.384], ['F7', -0.29, 0.729, 0.223], ['F3', -0.178, 0.921, 0.248], ['Fz', 0, 0.97, 0.251], ['F4', 0.172, 0.911, 0.241], ['F8', 0.28, 0.724, 0.216], ['T3', -0.365, 0.719, 0.02], ['C3', -0.252, 0.96, 0.02], ['Cz', 0, 1.015, 0.028], ['C4', 0.243, 0.947, 0.02], ['T4', 0.353, 0.715, 0.02], ['P3', -0.188, 0.939, -0.221], ['Pz', 0, 0.966, -0.208], ['P4', 0.187, 0.936, -0.218], ['O1', -0.133, 0.757, -0.389], ['O2', 0.132, 0.756, -0.387]];
+    const CH = ['Fp1', 'F3', 'C3', 'P3', 'O1', 'Fz', 'Cz', 'Pz'].map((n) => EL.findIndex((e) => e[0] === n)), N = 180;
+    const str = CH.map((e, i) => ({ e, i, u: new Float32Array(N), v: new Float32Array(N) }));
+    // synthetic EEG: a few drifting rhythms, with alpha strongest at the back
+    const eeg = (c, t) => { const al = [0.3, 0.4, 0.6, 1, 1.3, 0.35, 0.6, 1][c]; return al * Math.sin(t * 62 + c) * (0.55 + 0.45 * Math.sin(t * 1.7 + c * 2)) + 0.55 * Math.sin(t * 23 + c * 1.9) + 0.4 * Math.sin(t * 9.1 + c * 4.2) + 0.25 * Math.sin(t * 131 + c * 7); };
+    let gl = null, U = null, count = 0, ry = -0.55, rx = 0.06, vy = 0, drag = null, started = false, M = null;
+    const VERT = `attribute vec3 a; attribute vec3 nr; uniform mat3 u_m; uniform vec2 u_asp, u_off; uniform float u_ps; varying vec3 vn; varying vec3 vp;
+void main() { vec3 q = u_m * (a + vec3(0.0, -0.02, 0.0)); vn = u_m * nr; vp = a; float w = 3.6 - q.z; gl_Position = vec4((q.xy * 3.25 * u_asp) + u_off * w, (q.z * -0.8 + 0.0) * w * 0.5, w); gl_PointSize = u_ps / w; }`;
+    const FRAG = `precision highp float; varying vec3 vn; varying vec3 vp; uniform float u_mode, u_cell, u_t, u_lvl;
+float dots(vec2 p, float a, float c) { float s = sin(a), k = cos(a); vec2 q = mat2(k, -s, s, k) * p / c; return length(fract(q) - 0.5) * 1.35; }
+void main() {
+  vec3 ink = vec3(0.075, 0.08, 0.55), bone = vec3(0.965, 0.937, 0.878), pink = vec3(1.0, 0.36, 0.615);
+  if (u_mode > 1.5) { vec2 p = gl_PointCoord - 0.5; float d = length(p); if (d > 0.5) discard; gl_FragColor = vec4(d > 0.36 ? ink : mix(vec3(1.0, 0.86, 0.2), vec3(1.0), u_lvl), 1.0); return; }
+  if (u_mode > 0.5) { gl_FragColor = vec4(pink, 1.0); return; }
+  vec3 n = normalize(vn);
+  float key = max(0.0, dot(n, normalize(vec3(-0.55, 0.65, 0.75)))), rim = pow(1.0 - max(0.0, n.z), 2.2) * max(0.0, n.x * 0.8 + 0.35);
+  float L = clamp(key * 1.12 + 0.04, 0.0, 1.0);
+  vec3 col = ink;
+  if (dots(gl_FragCoord.xy + u_cell * 0.4, 1.3, u_cell) < sqrt(clamp(rim * 1.5 + 0.16 * (1.0 - L), 0.0, 1.0))) col = pink;
+  if (dots(gl_FragCoord.xy, 0.4, u_cell) < sqrt(L) * 1.02 - 0.06) col = bone;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+    async function start() {
+      gl = cv.getContext('webgl', { antialias: true, alpha: true }); if (!gl) { sec.classList.add('is-still'); return; }
+      const buf = await (await fetch('assets/img/posters/bust.bin')).arrayBuffer(), [nv, ni] = new Uint32Array(buf, 0, 2);
+      const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.bindAttribLocation(pr, 0, 'a'); gl.bindAttribLocation(pr, 1, 'nr'); gl.linkProgram(pr); gl.useProgram(pr);
+      const mk = (ty, d) => { const b = gl.createBuffer(); gl.bindBuffer(ty, b); gl.bufferData(ty, d, gl.STATIC_DRAW); return b; };
+      const pos = mk(gl.ARRAY_BUFFER, new Uint8Array(buf, 8, nv * 6)), nor = mk(gl.ARRAY_BUFFER, new Uint8Array(buf, 8 + nv * 6, nv * 4)), pts = mk(gl.ARRAY_BUFFER, new Float32Array(EL.flatMap((e) => e.slice(1))));
+      mk(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, 8 + nv * 10, ni * 2));
+      U = {}; ['u_m', 'u_asp', 'u_off', 'u_ps', 'u_mode', 'u_cell', 'u_t', 'u_lvl'].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+      U.mesh = () => { gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, nor); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0); };
+      U.pts = () => { gl.disableVertexAttribArray(1); gl.bindBuffer(gl.ARRAY_BUFFER, pts); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); };
+      count = ni; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); kick();
+    }
+    const project = (e) => { // the same transform as the vertex shader, to CSS px in the section
+      const a = [EL[e][1], EL[e][2] - 0.02, EL[e][3]], q = [0, 1, 2].map((r) => M.m[r] * a[0] + M.m[r + 3] * a[1] + M.m[r + 6] * a[2]), w = 3.6 - q[2];
+      return [M.x + (q[0] * 3.25 * M.ax / w * 0.5 + 0.5) * M.w, M.y + (0.5 - q[1] * 3.25 * M.ay / w * 0.5) * M.h, q[2]];
+    };
+    function draw(t, dt) {
+      if (!drag) { ry += vy * dt; vy *= Math.exp(-dt * 1.6); if (!reduced) ry += dt * 0.16; }
+      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      const m = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+      const A = cv.getBoundingClientRect(), b = lines.getBoundingClientRect(), z = b.width / lines.clientWidth || 1, a = { width: A.width / z, height: A.height / z }, asp = a.width / a.height, fit = Math.min(1, asp / 0.86) * 0.98;
+      M = { m, x: (A.left - b.left) / z, y: (A.top - b.top) / z, w: a.width, h: a.height, ax: fit / asp, ay: fit };
+      if (U) {
+        const s = fitCanvas(cv, 2); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix3fv(U.u_m, false, m); gl.uniform2f(U.u_asp, M.ax, M.ay); gl.uniform1f(U.u_cell, 6.5 * s); gl.uniform1f(U.u_ps, 62 * s * fit * Math.min(1, a.height / 700));
+        U.mesh(); gl.uniform1f(U.u_mode, 1); gl.uniform2f(U.u_off, -16 / a.width * 2, -7 / a.height * 2); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+        gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(U.u_mode, 0); gl.uniform2f(U.u_off, 0, 0); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+        U.pts(); gl.uniform1f(U.u_mode, 2); EL.forEach((_, i) => { gl.uniform1f(U.u_lvl, clamp(eeg(i % 8, t * 0.16) * 0.8)); gl.drawArrays(gl.POINTS, i, 1); });
+      }
+      const s = fitCanvas(lines, 2), W = lines.clientWidth, H = lines.clientHeight, small = W < 900, top = small ? M.y + M.h * 0.1 : H * 0.3, gap = (small ? M.h * 0.8 : H * 0.62) / 8;
+      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, W, H); g.strokeStyle = g.fillStyle = '#f6efe0'; g.lineJoin = 'round'; g.font = '11px "JetBrains Mono", monospace';
+      const hx = M.x + M.w / 2, tb = txt.getBoundingClientRect(), tx = (tb.left - b.left) / z - 20, ty = (tb.top - b.top) / z - 24;
+      str.forEach((c) => {
+        const { u, v } = c; c.y = top + c.i * gap;
+        for (let k = 0; k < 3 && dt; k++) { for (let j = 1; j < N - 1; j++) v[j] = (v[j] + (u[j - 1] + u[j + 1] - 2 * u[j]) * 0.32) * 0.985; for (let j = 1; j < N - 1; j++) u[j] += v[j]; }
+        g.lineWidth = 1.6; g.beginPath();
+        const st = W > 1200 ? 3 : 2, end = !small && c.y + gap * 0.5 > ty ? tx : W;
+        for (let x = 0; x <= end; x += st) {
+          const f = x / W * (N - 1), j = Math.floor(f), pl = u[j] + ((u[j + 1] || 0) - u[j]) * (f - j), away = Math.abs(x - hx);
+          const y = c.y + eeg(c.i, t * 0.16 - away * 0.0011) * gap * 0.2 + pl; x ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.stroke();
+        const n = EL[c.e][0], lx = small ? 8 : 14; g.fillStyle = '#1b1fd1'; g.fillRect(lx - 4, c.y - 9, 34, 18); g.fillStyle = '#f6efe0'; g.fillText(n, lx, c.y + 4);
+        const [ex, ey] = project(c.e); g.lineWidth = 1; g.beginPath(); g.moveTo(ex, ey); g.bezierCurveTo(ex - 60, ey - 40, hx - M.w * 0.42, c.y - 30, hx - M.w * 0.46, c.y); g.stroke();
+      });
+    }
+    const kick = runner(sec, draw);
+    const io = near(sec, (on) => { if (on && !started) { started = true; io.disconnect(); start().catch((e) => console.warn('spanda', e.message)); } }, '900px 0px');
+    // drag turns the head; crossing a line plucks it
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; ry += dx * 0.008; vy = vy * 0.6 + dx * 0.008 * 60 * 0.4; rx = clamp(rx + (e.clientY - drag.y) * 0.004, -0.35, 0.45); drag = { x: e.clientX, y: e.clientY }; if (reduced) kick(); });
+    ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, () => { drag = null; }));
+    let py = null;
+    sec.addEventListener('pointermove', (e) => {
+      const r = sec.getBoundingClientRect(), y = e.clientY - r.top, x = (e.clientX - r.left) / r.width * (N - 1);
+      if (py !== null && !drag && !reduced) str.forEach((c) => { if ((py - c.y) * (y - c.y) <= 0 && py !== y) { const a = clamp((y - py) * 1.6, -46, 46); for (let j = 1; j < N - 1; j++) c.u[j] += a * Math.exp(-((j - x) ** 2) / 14); } });
+      py = y;
+    });
+    sec.addEventListener('pointerleave', () => { py = null; });
+  })();
+
+  // ---- 4. kula ------------------------------------------------------------------
+  (() => {
+    const sec = document.querySelector('.kula'); if (!sec) return;
+    const slot = sec.querySelector('.slot'), pr = sec.querySelector('.kula__print'), cv = sec.querySelector('.kula__graph'), g = cv.getContext('2d');
+    let x = 0, y = 0, k = 0;
+    // the print has two inks, so light is just the inks trading places
+    const api = shaderPoster(slot, pr, `precision highp float; uniform vec2 u_res, u_p; uniform float u_t, u_s, u_k; uniform sampler2D u_0;
+${GLSL_LIB}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  float sa = u_res.x / u_res.y, ia = 1.791; vec2 sz = sa > ia ? vec2(1.0, ia / sa) : vec2(sa / ia, 1.0);
+  vec2 q = 0.5 + (px / u_res - 0.5) * sz; q.y = sa > ia ? 1.0 - (1.0 - px.y / u_res.y) * sz.y : q.y;
+  float boil = floor(u_t * 5.0);
+  q += (vec2(n(q * 46.0 + boil * 7.1), n(q * 46.0 + 31.0 + boil * 3.7)) - 0.5) * 0.0032;
+  float ink = 1.0 - smoothstep(0.42, 0.58, texture2D(u_0, q).r);
+  vec2 c = (q - vec2(0.5, 0.30)) * vec2(ia, 1.0); float r = length(c), a = atan(c.y, c.x);
+  // two beams turn about the sun
+  float beam = abs(fract((a + u_t * 0.22) / 3.14159265) - 0.5) * 2.0;
+  float sw = step(beam, 0.17) * step(0.262, r + (n(vec2(a * 9.0, boil)) - 0.5) * 0.01);
+  float hole = step(length(px - u_p) / u_s + (n(px / u_s * 0.05 + boil) - 0.5) * 16.0, 92.0 * u_k);
+  ink = abs(ink - abs(sw - hole));
+  vec2 e = min(px, u_res - px) / u_res;
+  ink *= step(b8(px / (2.0 * u_s)) + 0.01, clamp(min(e.x * 7.0, e.y * 9.0), 0.0, 1.0));
+  gl_FragColor = vec4(vec3(0.078, 0.063, 0.04) * ink, ink);
+}`, ['assets/img/posters/kula.webp'], (gl, u, s, t, dt) => {
+      k = ease(k, p.on && !held ? 1 : 0, dt, 6); if (p.on) { x = ease(x, p.x, dt, 14); y = ease(y, p.y, dt, 14); }
+      gl.uniform2f(u.u_p, x * s, y * s); gl.uniform1f(u.u_k, k);
+    });
+    const p = pointer(slot, () => { api.kick(); kick(); });
+    // the kinds of thing Kula links together
+    const NODE = [['commit', 0.5, 0.26, 30], ['file', 0.25, 0.4, 24], ['function', 0.7, 0.42, 26], ['call', 0.86, 0.22, 18], ['note', 0.14, 0.2, 18], ['memory', 0.84, 0.64, 22], ['agent', 0.52, 0.62, 28], ['fence', 0.2, 0.66, 20], ['task', 0.42, 0.84, 20]].map(([n, hx, hy, r]) => ({ n, hx, hy, r, x: 0, y: 0, vx: 0, vy: 0 }));
+    const LINK = [[0, 1], [0, 2], [1, 2], [2, 3], [1, 4], [2, 5], [5, 6], [6, 7], [6, 8], [7, 1], [6, 2]];
+    let held = null, w = 0, h = 0;
+    function draw(t, dt) {
+      const s = fitCanvas(cv, 2), W = cv.clientWidth, H = cv.clientHeight, z = clamp(W / 760, 0.72, 1.15);
+      if (W !== w || H !== h) { w = W; h = H; NODE.forEach((a) => { a.x = a.hx * W; a.y = a.hy * H; a.vx = a.vy = 0; }); }
+      NODE.forEach((a, i) => {
+        if (a === held) { a.vx = (p.x - a.x) * 0.5; a.vy = (p.y - a.y) * 0.5; a.x = p.x; a.y = p.y; return; }
+        if (!dt) return;
+        a.fx = (a.hx * W + Math.sin(t * 0.7 + i * 2) * 9 - a.x) * 9; a.fy = (a.hy * H + Math.cos(t * 0.6 + i * 3) * 9 - a.y) * 9;
+      });
+      if (dt) {
+        LINK.forEach(([i, j]) => { const a = NODE[i], b = NODE[j], L = Math.hypot((a.hx - b.hx) * W, (a.hy - b.hy) * H), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - L) * 14 / d; a.fx += dx * f; a.fy += dy * f; b.fx -= dx * f; b.fy -= dy * f; });
+        NODE.forEach((a) => { if (a === held) return; const q = Math.exp(-dt * 3); a.vx = (a.vx + a.fx * dt) * q; a.vy = (a.vy + a.fy * dt) * q; a.x += a.vx * dt; a.y += a.vy * dt; });
+      }
+      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, W, H); g.lineCap = 'round';
+      [['#fdb52c', 15], ['#14100a', 6]].forEach(([c, lw]) => { g.strokeStyle = c; g.lineWidth = lw * z; LINK.forEach(([i, j]) => { g.beginPath(); g.moveTo(NODE[i].x, NODE[i].y); g.lineTo(NODE[j].x, NODE[j].y); g.stroke(); }); });
+      LINK.forEach(([i, j], e) => { const f = (t * 0.35 + e * 0.37) % 1, a = NODE[i], b = NODE[j]; g.fillStyle = '#e5381b'; g.beginPath(); g.arc(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, 6.5 * z, 0, TAU); g.fill(); });
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      NODE.forEach((a) => {
+        const r = a.r * 1.55 * z; g.font = `700 ${Math.round(15 * Math.max(z, 0.85))}px "JetBrains Mono", monospace`;
+        g.fillStyle = '#14100a'; g.beginPath(); g.arc(a.x, a.y, r + 5, 0, TAU); g.fill(); g.fillStyle = a === held ? '#e5381b' : '#fdb52c'; g.beginPath(); g.arc(a.x, a.y, r, 0, TAU); g.fill();
+        const tw = g.measureText(a.n).width + 12; g.fillStyle = '#14100a'; g.fillRect(a.x - tw / 2, a.y - 11, tw, 22); g.fillStyle = '#fff3d6'; g.fillText(a.n, a.x, a.y + 1);
+      });
+    }
+    const kick = runner(slot, draw);
+    const hit = (e) => { const r = cv.getBoundingClientRect(), a = e.clientX - r.left, b = e.clientY - r.top; return NODE.find((q) => Math.hypot(q.x - a, q.y - b) < q.r * 1.6 + 8); };
+    cv.addEventListener('pointerdown', (e) => { held = hit(e) || null; if (held) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => { cv.style.cursor = held ? 'grabbing' : hit(e) ? 'grab' : ''; });
+    ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, () => { held = null; if (reduced) kick(); }));
+    cv.addEventListener('touchstart', (e) => { if (hit(e.touches[0])) e.preventDefault(); }, { passive: false });
+  })();
+
+  // ---- 5. ink machines, one per world ---------------------------------------------------
+  // Each draws gray (ink) and red (accent) on white; the result is thresholded
+  // against the Bayer matrix into the poster's own three inks.
   const ACC = (a) => `rgba(255,0,0,${a})`, GRAY = (a) => `rgba(0,0,0,${a})`;
-  const unit = (g, w, h, k = 0.46) => { const S = Math.min(w, h) * k; g.setTransform(S, 0, 0, S, w / 2, h / 2); g.lineWidth = 1 / S; return S; };
-  const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
-  const seg = (g, pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); };
-  const along = (pts, f) => { // point at fraction f of a polyline's length
-    const L = []; let tot = 0;
-    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
-    let d = ((f % 1) + 1) % 1 * tot;
-    for (let i = 0; i < L.length; i++) { if (d <= L[i]) { const k = d / L[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; } d -= L[i]; }
-    return pts[pts.length - 1];
-  };
-  const C = { mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[0], a[1] - b[1]], div: (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }, pow: (a, p) => { const r = Math.hypot(a[0], a[1]) ** p, th = Math.atan2(a[1], a[0]) * p; return [r * Math.cos(th), r * Math.sin(th)]; } };
-
+  const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); };
+  const seg = (g, pts) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); };
+  const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const AT = { x: 0.57, y: 0.55, k: 1 }; // where the machine sits, as a share of the screen
   const EMB = {
-    // Beer: the Viable System Model. Every operation (S1) is itself a viable
-    // system; the view zooms into one of them forever.
-    beer: (() => {
-      const K = 0.12, OPS = [[-0.34, 0.06], [-0.34, 0.44], [-0.34, 0.82]], R = 0.15, c = OPS[1], p = [c[0] / (1 - K), c[1] / (1 - K)];
-      function glyph(g, px) {
-        const lw = 1 / px; g.lineWidth = lw;
-        g.strokeStyle = GRAY(1);
-        [[-0.92], [-0.62], [-0.32]].forEach(([y], i) => { g.fillStyle = GRAY(0.1 + i * 0.08); g.fillRect(0.12, y, 0.44, 0.22); g.strokeRect(0.12, y, 0.44, 0.22); });
-        seg(g, [[0.34, -0.7], [0.34, -0.62]]); seg(g, [[0.34, -0.4], [0.34, -0.32]]); seg(g, [[0.34, -0.1], [0.34, 0.9]]);
-        OPS.forEach(([x, y], i) => {
-          if (i === 1) g.strokeStyle = ACC(1);             // the one the view descends into
-          circle(g, x, y, R); g.stroke(); g.strokeStyle = GRAY(1);
-          g.strokeRect(0.24, y - 0.08, 0.2, 0.16);                        // its management
-          seg(g, [[x + R, y], [0.24, y]]);
-          g.setLineDash([lw * 2, lw * 2]); circle(g, -0.78, y, 0.13); g.stroke(); g.setLineDash([]); // its environment
-          seg(g, [[-0.65, y], [x - R, y]]);
-        });
-        g.beginPath(); g.moveTo(0.44, 0.06); g.lineTo(0.58, 0.25); g.lineTo(0.44, 0.44); g.lineTo(0.58, 0.63); g.lineTo(0.44, 0.82); g.stroke(); // S2
-        g.strokeRect(-0.97, -0.97, 1.64, 1.94);
-      }
-      function level(g, px, depth) {
-        glyph(g, px);
-        if (depth <= 0 || px * K < 5) return;
-        OPS.forEach(([x, y]) => { g.save(); g.translate(x, y); g.scale(K, K); level(g, px * K, depth - 1); g.restore(); });
-      }
-      return { draw(g, w, h, t) {
-        const S0 = Math.min(w, h) * 0.44, ph = (t / 6.5) % 1, Z = K ** -ph;
-        g.setTransform(S0 * Z, 0, 0, S0 * Z, w / 2 + S0 * p[0] * (1 - Z) - S0 * 0.1, h / 2 + S0 * p[1] * (1 - Z) - S0 * 0.05);
-        let px = S0 * Z;
-        for (let j = 0; j < 2; j++) { g.scale(1 / K, 1 / K); g.translate(-c[0], -c[1]); px /= K; }  // the systems this one sits inside
-        level(g, px, 5);
-      } };
-    })(),
-
-    // Wiener: a feedback loop, and the damped response it settles into.
-    wiener: { draw(g, w, h, t) {
-      unit(g, w, h, 0.44);
-      g.strokeStyle = GRAY(1); const lw = g.lineWidth;
-      const ph = (t % 5.5) / 4.5;
-      g.setLineDash([lw * 2, lw * 3]); seg(g, [[-1.25, -0.72], [1.25, -0.72]]); g.setLineDash([]);
-      seg(g, [[-1.25, -0.2], [1.25, -0.2]]);
-      g.beginPath();
-      for (let i = 0; i <= 120 * Math.min(1, ph); i++) { const x = -1.25 + (i / 120) * 2.5, tau = (i / 120) * 3.2, y = -0.2 - 0.52 * (1 - Math.exp(-1.4 * tau) * Math.cos(5.5 * tau)); i ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke();
-      const loop = [[-1.0, 0.36], [-0.72, 0.36], [-0.3, 0.36], [0.05, 0.36], [0.5, 0.36], [0.85, 0.36], [0.85, 0.78], [-1.0, 0.78], [-1.0, 0.46]];
-      circle(g, -1.0, 0.36, 0.1); g.stroke(); seg(g, [[-1.07, 0.36], [-0.93, 0.36]]); seg(g, [[-1.0, 0.29], [-1.0, 0.43]]);
-      g.fillStyle = GRAY(0.14); g.fillRect(-0.72, 0.2, 0.42, 0.32); g.strokeRect(-0.72, 0.2, 0.42, 0.32);
-      g.fillStyle = GRAY(0.28); g.fillRect(0.05, 0.2, 0.45, 0.32); g.strokeRect(0.05, 0.2, 0.45, 0.32);
-      seg(g, [[-0.9, 0.36], [-0.72, 0.36]]); seg(g, [[-0.3, 0.36], [0.05, 0.36]]); seg(g, [[0.5, 0.36], [1.25, 0.36]]);
-      seg(g, [[0.85, 0.36], [0.85, 0.78], [-1.0, 0.78], [-1.0, 0.46]]);
-      seg(g, [[1.15, 0.3], [1.25, 0.36], [1.15, 0.42]]);
-      for (let k = 0; k < 4; k++) { const [x, y] = along(loop, t * 0.3 - k * 0.02); g.fillStyle = ACC(1 - k * 0.25); circle(g, x, y, 0.06 - k * 0.01); g.fill(); }
-    } },
-
-    // Ashby: the homeostat. Four coupled units; when one is pushed out of
-    // bounds its uniselector re-wires it at random, until the whole settles.
-    ashby: { init() { const r = rnd(7); return { r, x: [0.3, -0.2, 0.1, -0.4], W: Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => (r() - 0.5) * 2.4)), out: [0, 0, 0, 0], flash: [0, 0, 0, 0], kick: 0 }; },
-      draw(g, w, h, t, st, dt) {
-        const { x, W, out, flash, r } = st;
-        st.kick += dt; if (st.kick > 7) { st.kick = 0; x[Math.floor(r() * 4)] += (r() - 0.5) * 2.2; }  // a disturbance now and then
-        for (let s = 0; s < 3; s++) {
-          const nx = x.map((xi, i) => xi + (dt / 3) * (-0.9 * xi + W[i].reduce((a, wij, j) => a + wij * x[j], 0) + (r() - 0.5) * 0.3));
-          nx.forEach((v, i) => {
-            x[i] = clamp(v, -1.3, 1.3);
-            out[i] = Math.abs(x[i]) > 1 ? out[i] + dt / 3 : 0;
-            if (out[i] > 0.35) { W[i] = W[i].map(() => (r() - 0.5) * 2.4); out[i] = 0; flash[i] = 1; }
-          });
+    // Wiener: a wheel chases a goal. Error drives it, velocity damps it, and the
+    // strip below records the response.
+    wiener: { init: () => ({ a: 0, v: 0, goal: 0.9, next: 3, hist: [] }),
+      draw(g, w, h, t, st, dt, p) {
+        const S = Math.min(w / 2.7, h * AT.k / 2.6), X = w * AT.x, Y = h * AT.y; g.setTransform(S, 0, 0, S, X, Y); const lw = 1 / S;
+        if (p) { const x = (p.x - X) / S, y = (p.y - Y) / S; st.goal = Math.atan2(x, -y); } else if (t > st.next) { st.next = t + 4; st.goal = wrapPi(st.goal + 1.7); }
+        for (let i = 0; i < 4; i++) { const e = wrapPi(st.goal - st.a); st.v += (e * 26 - st.v * 2.6) * dt / 4; st.a += st.v * dt / 4; }
+        const err = wrapPi(st.goal - st.a); st.hist.push(err); if (st.hist.length > 220) st.hist.shift();
+        g.strokeStyle = g.fillStyle = GRAY(1);
+        g.lineWidth = lw * 9; circle(g, 0, 0, 1); g.stroke(); g.lineWidth = lw * 2; circle(g, 0, 0, 0.88); g.stroke(); circle(g, 0, 0, 0.3); g.stroke();
+        for (let i = 0; i < 24; i++) { // 24 petal spokes
+          const a = st.a + i * TAU / 24, sx = Math.sin(a), sy = -Math.cos(a), px = -sy, py = sx; g.fillStyle = i ? GRAY(i % 2 ? 0.75 : 1) : ACC(1);
+          const b = i ? 0.03 : 0.07; g.beginPath(); g.moveTo(sx * 0.3, sy * 0.3); g.lineTo(sx * 0.6 + px * b, sy * 0.6 + py * b); g.lineTo(sx * 0.86, sy * 0.86); g.lineTo(sx * 0.6 - px * b, sy * 0.6 - py * b); g.closePath(); g.fill();
         }
-        unit(g, w, h, 0.46); g.strokeStyle = GRAY(1); const lw = g.lineWidth;
-        const P = [[-0.62, -0.46], [0.62, -0.46], [-0.62, 0.5], [0.62, 0.5]];
-        g.setLineDash([lw * 1.5, lw * 2.5]);
-        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) seg(g, [P[i], P[j]]);
-        g.setLineDash([]);
-        P.forEach(([cx, cy], i) => {
-          flash[i] = Math.max(0, flash[i] - dt * 1.2);
-          g.fillStyle = '#fff'; g.fillRect(cx - 0.4, cy - 0.34, 0.8, 0.68);
-          if (flash[i] > 0) { g.fillStyle = ACC(flash[i] * 0.7); g.fillRect(cx - 0.4, cy - 0.34, 0.8, 0.68); }
-          g.strokeRect(cx - 0.4, cy - 0.34, 0.8, 0.68);
-          g.fillStyle = GRAY(0.12); g.beginPath(); g.arc(cx, cy + 0.16, 0.3, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
-          g.setLineDash([lw, lw * 2]); g.beginPath(); g.arc(cx, cy + 0.16, 0.2, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); g.setLineDash([]);
-          const a = -Math.PI / 2 + x[i] * 1.05; g.lineWidth = lw * 2; seg(g, [[cx, cy + 0.16], [cx + Math.cos(a) * 0.28, cy + 0.16 + Math.sin(a) * 0.28]]); g.lineWidth = lw;
-          circle(g, cx, cy + 0.16, 0.035); g.fillStyle = GRAY(1); g.fill();
-        });
+        // the error, as an arc from where it is to where it should be
+        g.strokeStyle = ACC(1); g.lineWidth = lw * 7; g.beginPath(); g.arc(0, 0, 1.13, st.a - Math.PI / 2, st.a - Math.PI / 2 + err, err < 0); g.stroke();
+        g.fillStyle = ACC(1); circle(g, Math.sin(st.goal) * 1.13, -Math.cos(st.goal) * 1.13, 0.075); g.fill();
+        g.fillStyle = GRAY(1); circle(g, 0, 0, 0.13); g.fill();
+        g.strokeStyle = ACC(1); g.lineWidth = lw * 2.5; seg(g, st.hist.map((e, i) => [-0.24 + i / 220 * 0.48, -e * 0.08]));
       } },
 
-    // von Foerster: squares turning inside squares toward a fixed point, an
-    // eigenform: what stays the same under its own recursion.
-    foerster: { draw(g, w, h, t) {
-      const S = unit(g, w, h, 0.5), a = 0.09, r = Math.hypot(a, 1 - a), d = Math.atan2(a, 1 - a);
-      const ph = (t * 0.45) % 1, cyc = Math.floor(t * 0.45), R0 = Math.hypot(w, h) / S * 0.75;
-      for (let i = 0; i < 70; i++) {
-        const R = R0 * r ** (i - ph); if (R * S < 0.6) break;
-        const th = d * (i - ph) + Math.PI / 4 + t * 0.08, id = i + cyc;
-        g.beginPath(); for (let k = 0; k < 4; k++) { const an = th + (k * Math.PI) / 2; k ? g.lineTo(R * Math.cos(an), R * Math.sin(an)) : g.moveTo(R * Math.cos(an), R * Math.sin(an)); } g.closePath();
-        g.fillStyle = id % 11 === 0 ? ACC(0.55) : ['#fff', GRAY(0.12), GRAY(0.3)][id % 3]; g.fill();
-        g.strokeStyle = GRAY(1); g.stroke();
-      }
-    } },
-
-    // Peirce: sign, object, interpretant. Each interpretant is the sign of the
-    // next triad, so meaning never stops; the view follows it inward.
-    peirce: (() => {
-      const S = [0, -0.72], O = [-0.82, 0.52], I = [0.82, 0.52], A = [0.56 * Math.cos(2.35), 0.56 * Math.sin(2.35)];
-      const f = (z) => C.add(I, C.mul(A, C.sub(z, S))), fi = (z) => C.add(S, C.div(C.sub(z, I), A));
-      const P = C.div(C.sub(I, C.mul(A, S)), C.sub([1, 0], A));
-      return { draw(g, w, h, t) {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        const s0 = Math.min(w, h) * 0.34, ph = (t / 5) % 1, Z = C.pow(A, -ph);
-        const scr = (z) => { const v = C.mul(Z, C.sub(z, P)); return [w / 2 + v[0] * s0, h / 2 + v[1] * s0]; };
-        let tri = [S, O, I]; for (let k = 0; k < 3; k++) tri = tri.map(fi);
-        let sc = Math.hypot(Z[0], Z[1]) * s0 / 0.56 ** 3;
-        for (let lvl = -3; lvl < 12; lvl++, tri = tri.map(f), sc *= 0.56) {
-          if (sc < 1) break;
-          const [s, o, i] = tri.map(scr), rr = clamp(sc * 0.08, 0.8, 5);
-          if (sc > Math.hypot(w, h) * 6) continue;
-          g.lineWidth = 1; g.strokeStyle = GRAY(1);
-          g.fillStyle = GRAY(0.1); g.beginPath(); g.moveTo(...s); g.lineTo(...o); g.lineTo(...i); g.closePath(); g.fill(); g.stroke();
-          circle(g, ...s, rr); g.fillStyle = GRAY(1); g.fill();
-          circle(g, ...o, rr); g.fillStyle = '#fff'; g.fill(); g.stroke();
-          circle(g, ...i, rr); g.fillStyle = ACC(1); g.fill();
+    // von Uexkull: the bubble is the creature's Umwelt. A thing outside it leaves
+    // no mark; inside, perception runs to the creature and action runs back.
+    uexkull: { init() { const r = (i) => hash(i, 5); return { a: 0, x: 0, y: 0, see: 0, dots: Array.from({ length: 84 }, (_, i) => [r(i) * 4.8 - 3, r(i + 99) * 5 - 2.2, r(i + 7) * TAU, 0.03 + r(i + 40) * 0.05, i % 3]) }; },
+      draw(g, w, h, t, st, dt, p) {
+        const S = Math.min(w / 2.7, h * AT.k / 2.3), X0 = w * AT.x, oy = h * AT.y; g.setTransform(S, 0, 0, S, X0, oy); const lw = 1 / S;
+        const ox = p ? (p.x - X0) / S : Math.cos(t * 0.45) * 1.05, oyy = p ? (p.y - oy) / S : Math.sin(t * 0.9) * 0.6;
+        const dx = ox - st.x, dy = oyy - st.y, d = Math.hypot(dx, dy), R = 0.86 + Math.sin(t * 1.3) * 0.015, inn = d < R;
+        st.see += ((inn ? 1 : 0) - st.see) * Math.min(1, dt * 7 || 1);
+        if (inn) { st.a += wrapPi(Math.atan2(dy, dx) - st.a) * dt * 5; if (d > 0.42) { st.x += dx * dt * 0.7; st.y += dy * dt * 0.7; } } else { st.a += dt * 0.35; }
+        st.x += (0 - st.x) * dt * 0.35; st.y += (0 - st.y) * dt * 0.35;
+        g.fillStyle = GRAY(0.16); circle(g, st.x, st.y, R); g.fill();
+        g.strokeStyle = GRAY(1); g.lineWidth = lw * 3; g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, q = R + Math.sin(a * 7 + t * 1.6) * 0.012 + Math.sin(a * 3 - t) * 0.015; g.lineTo(st.x + Math.cos(a) * q, st.y + Math.sin(a) * q); } g.stroke();
+        g.lineWidth = lw; [0.62, 0.4].forEach((q) => { circle(g, st.x, st.y, R * q); g.stroke(); });
+        st.dots.forEach(([x, y, a, r, k], i) => { // everything else in the meadow
+          const X = x + Math.sin(t * 0.3 + a) * 0.12, Y = y + Math.cos(t * 0.25 + a) * 0.12, near1 = Math.hypot(X - st.x, Y - st.y) < R;
+          g.fillStyle = GRAY(near1 ? 1 : 0.13); g.strokeStyle = GRAY(1); g.lineWidth = lw * 2;
+          if (!near1) { circle(g, X, Y, r * 0.6); g.fill(); return; }
+          if (k === 0) { circle(g, X, Y, r); g.fill(); } else if (k === 1) { circle(g, X, Y, r); g.stroke(); } else { seg(g, [[X - r, Y], [X + r, Y]]); seg(g, [[X, Y - r], [X, Y + r]]); }
+        });
+        const hx = st.x + Math.cos(st.a) * 0.2, hy = st.y + Math.sin(st.a) * 0.2;
+        if (st.see > 0.05) { // the functional circle
+          const nx = -dy / (d || 1), ny = dx / (d || 1); g.lineWidth = lw * 3; g.strokeStyle = ACC(st.see);
+          [1, -1].forEach((q) => { g.setLineDash([lw * 7, lw * 7]); g.lineDashOffset = q * t * lw * 34 * -1; g.beginPath(); g.moveTo(q > 0 ? ox : hx, q > 0 ? oyy : hy); g.quadraticCurveTo((ox + hx) / 2 + nx * 0.3 * q, (oyy + hy) / 2 + ny * 0.3 * q, q > 0 ? hx : ox, q > 0 ? hy : oyy); g.stroke(); }); g.setLineDash([]);
         }
-      } };
-    })(),
-
-    // Saussure: the sign as a two-sided thing; the concept above the bar, the
-    // sound-image below. The concept is itself a recursion.
-    saussure: { draw(g, w, h, t) {
-      const S = unit(g, w, h, 0.46); const lw = g.lineWidth; g.strokeStyle = GRAY(1);
-      g.beginPath(); g.ellipse(0, 0, 0.6, 0.94, 0, 0, TAU); g.stroke(); seg(g, [[-0.6, 0], [0.6, 0]]);
-      const tree = (x, y, a, len, d) => {
-        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
-        g.lineWidth = lw * Math.max(1, d * 0.45); seg(g, [[x, y], [x2, y2]]);
-        if (d > 1) { const sw = 0.42 + 0.06 * Math.sin(t * 0.9 + d); tree(x2, y2, a - sw, len * 0.72, d - 1); tree(x2, y2, a + sw * 0.85, len * 0.7, d - 1); }
-        else { g.fillStyle = GRAY(0.5); circle(g, x2, y2, 0.02); g.fill(); }
-      };
-      tree(0, -0.06, -Math.PI / 2 + 0.03 * Math.sin(t * 0.7), 0.24, 7);
-      g.lineWidth = lw;
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.fillStyle = GRAY(1); g.font = `italic ${Math.round(S * 0.3)}px "Crimson Pro", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('arbor', w / 2, h / 2 + S * 0.44);
-      unit(g, w, h, 0.46);
-      seg(g, [[-0.82, 0.62], [-0.82, -0.62]]); seg(g, [[-0.88, -0.52], [-0.82, -0.62], [-0.76, -0.52]]);
-      seg(g, [[0.82, -0.62], [0.82, 0.62]]); seg(g, [[0.76, 0.52], [0.82, 0.62], [0.88, 0.52]]);
-      const k = (t * 0.4) % 1; g.fillStyle = ACC(1);
-      circle(g, -0.82, 0.62 - k * 1.24, 0.05); g.fill(); circle(g, 0.82, -0.62 + k * 1.24, 0.05); g.fill();
-    } },
-
-    // von Uexküll: the functional circle. Perception runs from the object to
-    // the subject's receptor, action from its effector back to the object.
-    uexkull: { draw(g, w, h, t) {
-      unit(g, w, h, 0.44); g.strokeStyle = GRAY(1); const lw = g.lineWidth;
-      const k = (t * 0.22) % 1;
-      const sub = [-1.25, -0.55, 0.85, 1.1], obj = [0.45, -0.45, 0.75, 0.9];
-      g.fillStyle = GRAY(k < 0.5 && k > 0.38 ? 0.35 : 0.14); g.fillRect(sub[0] + 0.12, sub[1] + 0.12, 0.61, 0.36); g.strokeRect(sub[0] + 0.12, sub[1] + 0.12, 0.61, 0.36);
-      g.fillStyle = GRAY(k > 0.5 && k < 0.6 ? 0.35 : 0.14); g.fillRect(sub[0] + 0.12, 0.07, 0.61, 0.36); g.strokeRect(sub[0] + 0.12, 0.07, 0.61, 0.36);
-      g.strokeRect(...sub); seg(g, [[sub[0], 0], [sub[0] + sub[2], 0]]);
-      g.fillStyle = k > 0.88 || k < 0.05 ? ACC(0.6) : GRAY(0.05); g.fillRect(...obj); g.strokeRect(...obj);
-      g.setLineDash([lw * 2, lw * 2]); seg(g, [[obj[0], 0], [obj[0] + obj[2], 0]]); g.setLineDash([]);
-      const top = [], bot = [];
-      for (let i = 0; i <= 30; i++) { const s = i / 30; top.push([0.82 - 1.64 * s, -0.45 - Math.sin(s * Math.PI) * 0.5 - (1 - s) * 0 + s * -0.1]); bot.push([-0.82 + 1.64 * s, 0.55 + Math.sin(s * Math.PI) * 0.5 - s * 0.1]); }
-      seg(g, top); seg(g, bot);
-      seg(g, [[-0.74, -0.62], [-0.82, -0.55], [-0.74, -0.5]]); seg(g, [[0.72, 0.52], [0.82, 0.45], [0.72, 0.38]]);
-      const loop = [...top, [-0.82, -0.2], [-0.82, 0.3], ...bot, [0.82, 0.2], [0.82, -0.35]];
-      for (let j = 0; j < 4; j++) { const [x, y] = along(loop, k - j * 0.012); g.fillStyle = ACC(1 - j * 0.22); circle(g, x, y, 0.06 - j * 0.008); g.fill(); }
-    } },
-
-    // Eco: the labyrinth, carved by a recursive backtracker, then solved.
-    eco: { init(w, h) {
-        const cs = Math.max(6, Math.floor(Math.min(w / 14, h / 10))), cols = Math.floor((w - 4) / cs), rows = Math.floor((h - 4) / cs);
-        const walls = Array.from({ length: cols * rows }, () => [1, 1]), seen = new Uint8Array(cols * rows); seen[0] = 1;
-        return { cs, cols, rows, walls, seen, stack: [0], acc: 0, phase: 0, path: null, hold: 0, r: rnd(Math.floor(performance.now()) % 9973 + 1) };
-      },
-      draw(g, w, h, t, st, dt) {
-        const { cs, cols, rows, walls, seen, stack, r } = st, N = cols * rows;
-        const nb = (c) => { const x = c % cols, y = (c / cols) | 0, o = []; if (x > 0) o.push(c - 1); if (x < cols - 1) o.push(c + 1); if (y > 0) o.push(c - cols); if (y < rows - 1) o.push(c + cols); return o; };
-        const open = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); if (hi - lo === 1) walls[lo][0] = 0; else walls[lo][1] = 0; };
-        st.acc += dt;
-        while (st.phase === 0 && st.acc > 0.025) {
-          st.acc -= 0.025;
-          if (!stack.length) { st.phase = 1; break; }
-          const c = stack[stack.length - 1], n = nb(c).filter((k) => !seen[k]);
-          if (!n.length) { stack.pop(); continue; }
-          const k = n[Math.floor(r() * n.length)]; open(c, k); seen[k] = 1; stack.push(k);
-        }
-        if (st.phase === 1 && !st.path) { // solve: breadth-first from the entrance to the far corner
-          const prev = new Int32Array(N).fill(-1), q = [0]; prev[0] = 0;
-          const passable = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return hi - lo === 1 ? !walls[lo][0] : !walls[lo][1]; };
-          while (q.length) { const c = q.shift(); for (const k of nb(c)) if (prev[k] < 0 && passable(c, k)) { prev[k] = c; q.push(k); } }
-          const path = []; for (let c = N - 1; c !== 0; c = prev[c]) path.push(c); path.push(0); st.path = path.reverse(); st.acc = 0;
-        }
-        if (st.phase === 1) { st.hold += dt; if (st.hold > st.path.length * 0.05 + 3) Object.assign(st, EMB.eco.init(w, h)); }
-        g.setTransform(1, 0, 0, 1, Math.floor((w - cols * cs) / 2) + 0.5, Math.floor((h - rows * cs) / 2) + 0.5);
-        g.fillStyle = GRAY(0.08);
-        for (let c = 0; c < N; c++) if (seen[c]) g.fillRect((c % cols) * cs, ((c / cols) | 0) * cs, cs, cs);
-        g.strokeStyle = GRAY(1); g.lineWidth = 1; g.beginPath();
-        for (let c = 0; c < N; c++) { const x = (c % cols) * cs, y = ((c / cols) | 0) * cs; if (walls[c][0] && c % cols < cols - 1) { g.moveTo(x + cs, y); g.lineTo(x + cs, y + cs); } if (walls[c][1] && y / cs < rows - 1) { g.moveTo(x, y + cs); g.lineTo(x + cs, y + cs); } }
-        g.stroke(); g.strokeRect(0, 0, cols * cs, rows * cs);
-        g.fillStyle = ACC(1);
-        if (st.phase === 0 && stack.length) { const c = stack[stack.length - 1]; g.fillRect((c % cols) * cs + 2, ((c / cols) | 0) * cs + 2, cs - 4, cs - 4); }
-        if (st.path) {
-          const n = Math.min(st.path.length, Math.floor(st.hold / 0.05) + 1);
-          g.strokeStyle = ACC(1); g.lineWidth = Math.max(1, cs * 0.3); g.beginPath();
-          for (let i = 0; i < n; i++) { const c = st.path[i], x = (c % cols) * cs + cs / 2, y = ((c / cols) | 0) * cs + cs / 2; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-          g.stroke(); g.lineWidth = 1;
-        }
+        g.fillStyle = ACC(0.18 + st.see * 0.82); circle(g, ox, oyy, 0.05 + st.see * 0.06); g.fill();
+        g.save(); g.translate(st.x, st.y); g.rotate(st.a); g.strokeStyle = g.fillStyle = GRAY(1); g.lineWidth = lw * 3; // the tick
+        for (let i = 0; i < 4; i++) [1, -1].forEach((q) => { const lx = 0.1 - i * 0.07, sw = Math.sin(t * 7 + i * 1.6 + q) * 0.025; seg(g, [[lx, q * 0.08], [lx + 0.05 - i * 0.03 + sw, q * 0.2], [lx + 0.09 - i * 0.05 + sw, q * 0.27]]); });
+        g.beginPath(); g.ellipse(-0.05, 0, 0.17, 0.12, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(0.13, 0, 0.06, 0.05, 0, 0, TAU); g.fill();
+        g.restore();
       } },
 
-    // Turing: Gray-Scott reaction-diffusion; spots grow and divide.
+    // Turing: Gray-Scott reaction-diffusion; the pointer drops in the activator.
     turing: { init(w, h) {
-        const n = w * h, U = new Float32Array(n).fill(1), V = new Float32Array(n), r = rnd(3);
-        const st = { U, V, U2: new Float32Array(n), V2: new Float32Array(n), r, clock: 0, age: 0, id: null };
-        for (let k = 0; k < 7; k++) EMB.turing.seed(st, w, h);
+        const n = w * h, st = { U: new Float32Array(n).fill(1), V: new Float32Array(n), U2: new Float32Array(n), V2: new Float32Array(n), id: null };
+        for (let k = 0, m = Math.round(n / 620); k < m; k++) EMB.turing.seed(st, w, h, hash(k, 3) * w, h * hash(k, 8), 3 + k % 3);
         return st;
       },
-      seed(st, w, h) { const { U, V, r } = st, cx = Math.floor(r() * w), cy = Math.floor(r() * h), s = 3 + Math.floor(r() * 3);
-        for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) { const i = ((cy + y + h) % h) * w + ((cx + x + w) % w); U[i] = 0.5; V[i] = 0.25 + r() * 0.05; } },
-      draw(g, w, h, t, st, dt) {
-        const F = 0.0367, k = 0.0649;
-        st.clock += dt; st.age += dt;
-        if (st.clock > 6) { st.clock = 0; EMB.turing.seed(st, w, h); }
-        if (st.age > 70) Object.assign(st, EMB.turing.init(w, h));
-        for (let it = 0; it < 8; it++) {
+      seed(st, w, h, cx, cy, s) { cx = Math.floor(cx); cy = Math.floor(cy); for (let y = -s; y <= s; y++) for (let x = -s; x <= s; x++) { if (x * x + y * y > s * s) continue; const i = ((cy + y + h) % h) * w + ((cx + x + w) % w); st.U[i] = 0.5; st.V[i] = 0.28; } },
+      draw(g, w, h, t, st, dt, p) {
+        if (p) EMB.turing.seed(st, w, h, p.x, p.y, 3);
+        const F = 0.0367, k = 0.0649, its = reduced && !p ? 40 : (st.age = (st.age || 0) + 1) < 260 ? 12 : 7;
+        for (let it = 0; it < its; it++) {
           const { U, V, U2, V2 } = st;
           for (let y = 0; y < h; y++) {
             const yu = ((y - 1 + h) % h) * w, yd = ((y + 1) % h) * w, yc = y * w;
             for (let x = 0; x < w; x++) {
-              const xl = (x - 1 + w) % w, xr = (x + 1) % w, i = yc + x, u = U[i], v = V[i];
+              const xl = x ? x - 1 : w - 1, xr = x === w - 1 ? 0 : x + 1, i = yc + x, u = U[i], v = V[i];
               const lu = U[yc + xl] + U[yc + xr] + U[yu + x] + U[yd + x] - 4 * u, lv = V[yc + xl] + V[yc + xr] + V[yu + x] + V[yd + x] - 4 * v, uvv = u * v * v;
               U2[i] = u + (0.2 * lu - uvv + F * (1 - u)); V2[i] = v + (0.1 * lv + uvv - (F + k) * v);
             }
           }
           st.U = U2; st.U2 = U; st.V = V2; st.V2 = V;
         }
-        if (!st.id || st.id.width !== w) st.id = g.createImageData(w, h);
+        if (!st.id) st.id = g.createImageData(w, h);
         const d = st.id.data, V = st.V;
-        for (let i = 0; i < w * h; i++) { const on = clamp(V[i] * 3.2); const c = 255 * (1 - on); d[i * 4] = c; d[i * 4 + 1] = c; d[i * 4 + 2] = c; d[i * 4 + 3] = 255; }
+        for (let i = 0; i < w * h; i++) { const c = 255 * (1 - clamp(V[i] * 4.2 - 0.12)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = c; d[i * 4 + 3] = 255; }
         g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(st.id, 0, 0);
       } },
 
-    // von Neumann: a one-dimensional automaton; from a single live cell, rules
-    // 90 and 150 draw Sierpinski's triangle, a picture that contains itself.
-    neumann: { init(w, h) { const cols = Math.floor(w / 2), rows = Math.floor(h / 2), row = new Uint8Array(cols); row[cols >> 1] = 1; return { cols, rows, hist: [row], acc: 0, gen: 0, rule: 90, ri: 0 }; },
-      draw(g, w, h, t, st, dt) {
-        const RULES = [90, 150, 18, 90, 105];
-        st.acc += dt;
-        while (st.acc > 0.07) {
-          st.acc -= 0.07;
-          const a = st.hist[st.hist.length - 1], b = new Uint8Array(st.cols);
-          for (let x = 0; x < st.cols; x++) b[x] = (st.rule >> ((a[(x - 1 + st.cols) % st.cols] << 2) | (a[x] << 1) | a[(x + 1) % st.cols])) & 1;
-          st.hist.push(b); if (st.hist.length > st.rows) st.hist.shift();
-          if (++st.gen > st.rows * 2.2) { const n = EMB.neumann.init(w, h); n.ri = (st.ri + 1) % RULES.length; n.rule = RULES[n.ri]; Object.assign(st, n); }
-        }
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        st.hist.forEach((row, y) => {
-          const last = y === st.hist.length - 1; g.fillStyle = last ? ACC(1) : GRAY(1);
-          for (let x = 0; x < st.cols; x++) if (row[x]) g.fillRect(x * 2, y * 2, 2, 2);
-        });
-      } },
-
-    // D'Arcy Thompson: a nautilus grows by adding chambers of the same shape,
-    // so zooming by one chamber gives back the same shell.
-    darcy: { draw(g, w, h, t) {
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      const N = 13, D = TAU / N, b = Math.log(3.1) / TAU, ph = (t * 0.3) % 1, cyc = Math.floor(t * 0.3);
-      const s0 = Math.min(w, h) * 0.03, cx = w * 0.5, cy = h * 0.52, big = Math.hypot(w, h);
-      const P = (th) => { const r = s0 * Math.exp(b * (th + D * ph)); const a = th + D * ph; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-      // a septum: the curved wall from the outer whorl at th to the whorl inside it
-      const sept = (th) => { const A = P(th), B = P(th - TAU), T = P(th - D * 0.6); return [A, B, [(A[0] + B[0]) / 2 + (T[0] - A[0]) * 0.55, (A[1] + B[1]) / 2 + (T[1] - A[1]) * 0.55]]; };
-      for (let k = -60; k < 60; k++) {
-        const t0 = k * D, t1 = t0 + D;
-        if (s0 * Math.exp(b * (t0 - TAU + D * ph)) > big) break;
-        if (s0 * Math.exp(b * (t1 + D * ph)) < 1) continue;
-        const [a0, b0, c0] = sept(t0), [a1, b1, c1] = sept(t1);
-        g.beginPath(); g.moveTo(...a0);
-        for (let i = 1; i <= 8; i++) g.lineTo(...P(t0 + (D * i) / 8));
-        g.quadraticCurveTo(...c1, ...b1);
-        for (let i = 7; i >= 0; i--) g.lineTo(...P(t0 - TAU + (D * i) / 8));
-        g.quadraticCurveTo(...c0, ...a0);
-        const id = k + cyc;
-        g.fillStyle = ((id % N) + N) % N === 0 ? ACC(0.5) : [GRAY(0.05), GRAY(0.22), GRAY(0.12)][((id % 3) + 3) % 3]; g.fill();
-        g.strokeStyle = GRAY(1); g.lineWidth = 1; g.stroke();
-      }
-    } },
-
-    // Cajal: a pyramidal neuron, grown by recursive branching; now and then a
-    // spike runs down the axon.
-    cajal: { init() { return { seed: 11, age: 0 }; },
-      draw(g, w, h, t, st, dt) {
-        st.age += dt; if (st.age > 13) { st.age = 0; st.seed = (st.seed * 7 + 3) % 997; }
-        const S = unit(g, w, h, 0.5), lw = g.lineWidth, grow = reduced ? 1 : clamp(st.age / 6);
-        const r = (id, k) => hash(id * 7 + k, st.seed);   // keyed by branch, so growth never reshuffles the tree
-        g.strokeStyle = GRAY(1);
-        const branch = (id, x, y, a, len, d, D, start) => {
-          const span = 0.9 / D, f = clamp((grow - start) / span); if (f <= 0) return;
-          const aa = a + 0.05 * Math.sin(t * 0.8 + d * 1.7), l = len * f, x2 = x + Math.cos(aa) * l, y2 = y + Math.sin(aa) * l;
-          g.lineWidth = lw * Math.max(1, d * 0.55); seg(g, [[x, y], [x2, y2]]);
-          if (d <= 1) { g.fillStyle = GRAY(0.7); circle(g, x2, y2, 0.018); g.fill(); return; }
-          if (f < 1) return;
-          const n = r(id, 0) < 0.25 ? 3 : 2;
-          for (let i = 0; i < n; i++) branch(id * 4 + i + 1, x2, y2, aa + (i - (n - 1) / 2) * (0.5 + r(id, i + 1) * 0.35), len * (0.62 + r(id, i + 5) * 0.16), d - 1, D, start + span);
-        };
-        const sx = 0, sy = 0.38;
-        branch(1, sx, sy - 0.1, -Math.PI / 2 + (r(0, 1) - 0.5) * 0.1, 0.38, 6, 6, 0);
-        for (let i = 0; i < 4; i++) branch(1e4 + i, sx + (i - 1.5) * 0.06, sy + 0.05, Math.PI / 2 + (i - 1.5) * 0.75 + (r(0, i + 2) - 0.5) * 0.3, 0.16, 4, 6, 0.1);
-        g.lineWidth = lw * 1.5; seg(g, [[sx, sy + 0.08], [sx + 0.02, 1.2]]); seg(g, [[sx + 0.01, 0.75], [sx + 0.2, 0.95]]);
-        g.fillStyle = GRAY(1); g.beginPath(); g.moveTo(sx, sy - 0.14); g.lineTo(sx - 0.1, sy + 0.08); g.lineTo(sx + 0.1, sy + 0.08); g.closePath(); g.fill();
-        const k = (t * 0.5) % 2.2; if (k < 1 && grow >= 1) { g.fillStyle = ACC(1); circle(g, sx + 0.02 * k, sy + 0.1 + k * 0.9, 0.045); g.fill(); }
-        g.lineWidth = lw;
-      } },
-    // ---- Homonin's instruments (drawn on black, in each card's ink) ----
-
-    // Cardiacity: a monitor sweep of ECG, R peaks marked, and the beat-to-beat
-    // (RR) intervals plotted underneath as a tachogram.
-    cardiacity: { init(w) { return { ys: new Float32Array(w).fill(NaN), age: new Float32Array(w), rp: new Uint8Array(w), x: 0, ph: 0.3, rr: 0.9, rrs: [] }; },
-      draw(g, w, h, t, st, dt) {
-        const G = (p, c, s, a) => a * Math.exp(-(((p - c) / s) ** 2));
-        const ecg = (p) => G(p, 0.12, 0.03, 0.12) + G(p, 0.23, 0.012, -0.12) + G(p, 0.25, 0.012, 1) + G(p, 0.27, 0.014, -0.28) + G(p, 0.5, 0.05, 0.3);
-        const top = h * 0.1, bot = h * 0.66, base = top + (bot - top) * 0.72, amp = (bot - top) * 0.66, speed = w / 3.2;
-        for (let adv = speed * dt; adv > 0; adv -= 1) {
-          const step = Math.min(1, adv), p0 = st.ph;
-          st.x += step; st.ph += step / speed / st.rr;
-          if (st.ph >= 1) { st.ph -= 1; st.rrs.push(st.rr); if (st.rrs.length > 60) st.rrs.shift(); st.rr = 0.8 + 0.1 * Math.sin(t * 0.4) + (hash(st.rrs.length, Math.floor(t * 10)) - 0.5) * 0.09; }
-          const xi = Math.floor(st.x) % w;
-          st.ys[xi] = base - ecg(st.ph) * amp; st.age[xi] = t; st.rp[xi] = p0 < 0.25 && st.ph >= 0.25 ? 1 : 0;
-          for (let k = 1; k < 7; k++) st.ys[(xi + k) % w] = NaN;               // the gap ahead of the sweep
-        }
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.fillStyle = GRAY(0.12);
-        for (let y = top; y < bot; y += 10) for (let x = 4; x < w; x += 10) g.fillRect(x, y, 1, 1);
-        g.lineWidth = 1.4;
-        for (let x = 1; x < w; x++) {
-          const a = st.ys[x - 1], b = st.ys[x]; if (Number.isNaN(a) || Number.isNaN(b)) continue;
-          g.strokeStyle = GRAY(clamp(1 - (t - st.age[x]) / 3.2 * 0.75)); g.beginPath(); g.moveTo(x - 1, a); g.lineTo(x, b); g.stroke();
-          if (st.rp[x]) { g.fillStyle = ACC(1); g.fillRect(x - 1, top - 2, 3, 3); }
-        }
-        const t0 = h * 0.76, t1 = h * 0.94, n = st.rrs.length, bw = Math.max(2, Math.floor(w / 62));
-        g.fillStyle = GRAY(0.3); g.fillRect(0, t1, w, 1);
-        st.rrs.forEach((rr, i) => { const bh = clamp((rr - 0.62) / 0.4) * (t1 - t0); g.fillStyle = i === n - 1 ? ACC(1) : GRAY(0.75); g.fillRect(w - (n - i) * (bw + 1), t1 - bh, bw, bh); });
-      } },
-
-    // Sema: eight EEG channels scrolling past, their spectrogram below; every
-    // few seconds a spike-and-wave event crosses all of them.
-    sema: { draw(g, w, h, t) {
-      const CH = 8, top = h * 0.05, specH = h * 0.22, laneH = (h - top - specH - h * 0.06) / CH, k = 4 / w;
-      const ev = (tt) => { const f = ((tt % 9) + 9) % 9; return f > 6 && f < 7.4 ? (f - 6) / 1.4 : -1; };
-      const sig = (c, tt) => {
-        const env = 0.55 + 0.45 * Math.sin(tt * 0.6 + c * 0.9);
-        let v = env * Math.sin(tt * TAU * 3.1 + c) + 0.25 * Math.sin(tt * TAU * 7.3 + c * 2.1) + 0.3 * Math.sin(tt * TAU * 0.45 + c * 1.3) + 0.18 * Math.sin(tt * 53.1 + c * 7) * Math.sin(tt * 11.7 + c);
-        const e = ev(tt); if (e >= 0) { const q = (e * 4) % 1; v = v * 0.3 + (1.6 * Math.exp(-(((q - 0.12) / 0.05) ** 2)) - 0.7 * Math.sin(q * TAU)) * (0.7 + 0.3 * Math.sin(c)); }
-        return v;
-      };
-      g.setTransform(1, 0, 0, 1, 0, 0); g.lineWidth = 1;
-      for (let c = 0; c < CH; c++) {
-        const y0 = top + laneH * (c + 0.5), A = laneH * 0.34;
-        g.fillStyle = GRAY(0.15); g.fillRect(0, Math.round(y0), 3, 1);
-        let inEv = null;
-        g.beginPath();
-        for (let x = 0; x <= w; x++) {
-          const tt = t - (w - x) * k, e = ev(tt) >= 0, y = y0 - sig(c, tt) * A;
-          if (e !== inEv) { if (inEv !== null) { g.lineTo(x, y); g.stroke(); } g.strokeStyle = e ? ACC(1) : GRAY(0.9); g.beginPath(); g.moveTo(x, y); inEv = e; } else g.lineTo(x, y);
-        }
-        g.stroke();
-      }
-      const s0 = h - specH - h * 0.02, NB = 12, bh = specH / NB;
-      for (let x = 0; x < w; x += 2) {
-        const tt = t - (w - x) * k, e = ev(tt) >= 0, env = 0.55 + 0.45 * Math.sin(tt * 0.6 + 3);
-        for (let b = 0; b < NB; b++) {
-          const f = b / NB, p = e ? clamp(1 - f * 1.5) : 0.9 * env * Math.exp(-(((f - 0.3) / 0.07) ** 2)) + 0.35 * Math.exp(-(((f - 0.62) / 0.08) ** 2)) + 0.25 * (1 - f) ** 3;
-          g.fillStyle = e && b < 4 ? ACC(clamp(p)) : GRAY(clamp(p)); g.fillRect(x, s0 + specH - (b + 1) * bh, 2, bh);
-        }
-      }
-    } },
-
-    // Pranoma: a food web in trophic levels. Each organism's criticality is the
-    // share of its consumers' diets it supplies, plus how connected it is. The
-    // most critical one is found, removed, and the organisms that depended on
-    // it fade; then the web recovers.
-    pranoma: { init(w, h) {
-        const LV = [7, 5, 4, 2], nodes = [], edges = [];
-        LV.forEach((n, L) => { for (let i = 0; i < n; i++) nodes.push({ L, x: w * (0.1 + 0.8 * ((i + 0.5 + (hash(i, L) - 0.5) * 0.5) / n)), y: h * (0.86 - L * 0.24) + (hash(L, i) - 0.5) * h * 0.06, deg: 0, crit: 0 }); });
-        nodes.forEach((a, j) => {
-          if (!a.L) return;
-          const prey = nodes.map((b, i) => [b, i]).filter(([b]) => b.L === a.L - 1 || (b.L === a.L - 2 && hash(j, 99) < 0.3));
-          const m = 1 + Math.floor(hash(j, 7) * 3);
-          for (let q = 0; q < m; q++) {
-            const pick = prey.reduce((best, [b, i]) => { const sc = (b.deg + 1) * hash(i * 13 + q, j); return !best || sc > best[0] ? [sc, i] : best; }, null)[1];
-            if (!edges.some((e) => e.a === pick && e.b === j)) { edges.push({ a: pick, b: j, w: 0.35 + hash(pick, j + q) * 0.65 }); nodes[pick].deg++; a.deg++; }
-          }
-        });
-        nodes.forEach((n, i) => {
-          const diet = (j) => edges.filter((e) => e.b === j).reduce((s, e) => s + e.w, 0);
-          n.crit = edges.filter((e) => e.a === i).reduce((s, e) => s + e.w / diet(e.b), 0) + 0.15 * n.deg;
-        });
-        const key = nodes.reduce((b, n, i) => (n.crit > nodes[b].crit ? i : b), 0), max = nodes[key].crit;
-        // how much each organism loses if the keystone goes
-        const loss = nodes.map((n, j) => { const all = edges.filter((e) => e.b === j), tot = all.reduce((s, e) => s + e.w, 0); return tot ? all.filter((e) => e.a === key).reduce((s, e) => s + e.w, 0) / tot : 0; });
-        return { nodes, edges, key, max, loss };
-      },
-      draw(g, w, h, t, st) {
-        const { nodes, edges, key, max, loss } = st, c = t % 10;
-        const mark = c > 3 && c < 8.5, gone = smooth(4, 5, c) * (1 - smooth(8, 9.5, c)), hit = (j) => clamp(loss[j] * 1.4) * gone;
-        const P = (i) => [nodes[i].x + Math.sin(t * 0.5 + i) * 1.5, nodes[i].y + Math.cos(t * 0.4 + i * 1.7) * 1.5];
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        edges.forEach((e, k) => {
-          const fade = e.a === key || e.b === key ? 1 - gone : 1 - hit(e.b) * 0.7, [x1, y1] = P(e.a), [x2, y2] = P(e.b);
-          g.strokeStyle = GRAY(0.45 * fade); g.lineWidth = 0.6 + e.w * 1.4; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-          const f = (t * 0.35 + hash(k, 3)) % 1;                         // energy moving up the web
-          if (fade > 0.5) { g.fillStyle = GRAY(0.95); g.fillRect(x1 + (x2 - x1) * f - 1, y1 + (y2 - y1) * f - 1, 2, 2); }
-        });
-        nodes.forEach((n, i) => {
-          const [x, y] = P(i), r = 2 + 5 * Math.sqrt(n.crit / max);
-          if (i === key) {
-            if (mark) { g.strokeStyle = ACC(1); g.lineWidth = 1; circle(g, x, y, r + 4 + 3 * Math.sin(t * 6)); g.stroke(); }
-            g.fillStyle = mark ? ACC(1 - gone * 0.85) : GRAY(1);
-          } else g.fillStyle = GRAY(1 - hit(i) * 0.8);
-          circle(g, x, y, r); g.fill();
+    // Cajal: pyramidal neurons grown by recursive branching. Spikes run down each
+    // axon; a click plants another cell.
+    cajal: { init: () => ({ cells: [{ x: AT.x, y: AT.y + 0.22 * AT.k, s: 11, age: 0, z: AT.k }, { x: AT.x - 0.24, y: AT.y + 0.05, s: 5, age: -1.5, z: 0.45 }, { x: 0.92, y: AT.y + 0.1, s: 23, age: -2.5, z: 0.5 }] }),
+      plant(st, w, h, p) { st.cells.push({ x: p.x / w, y: p.y / h, s: Math.floor(p.x * 7 + p.y * 13) % 997, age: reduced ? 9 : 0, z: 0.55 }); if (st.cells.length > 8) st.cells.splice(1, 1); },
+      draw(g, w, h, t, st, dt, p) {
+        st.cells.forEach((c) => {
+          c.age += dt; const S = Math.min(w * 0.8, h * 0.6) * c.z, lw = 1 / S, grow = reduced ? 1 : clamp(c.age / 5); if (grow <= 0) return;
+          g.setTransform(S, 0, 0, S, c.x * w, c.y * h);
+          const r = (id, k) => hash(id * 7 + k, c.s), lean = p ? clamp((p.x / w - c.x) * 0.22, -0.12, 0.12) : 0;
+          g.strokeStyle = GRAY(1);
+          const branch = (id, x, y, a, len, d, D, start) => {
+            const span = 0.9 / D, f = clamp((grow - start) / span); if (f <= 0) return;
+            const aa = a + 0.05 * Math.sin(t * 0.8 + d * 1.7) + lean * (D - d) * 0.35, l = len * f, x2 = x + Math.cos(aa) * l, y2 = y + Math.sin(aa) * l;
+            g.lineWidth = lw * Math.max(1, d * 0.8 * c.z + 0.2); seg(g, [[x, y], [x2, y2]]);
+            if (d <= 1) { g.fillStyle = GRAY(0.9); circle(g, x2, y2, 0.012); g.fill(); return; }
+            if (f < 1) return;
+            const n = r(id, 0) < 0.25 ? 3 : 2;
+            for (let i = 0; i < n; i++) branch(id * 4 + i + 1, x2, y2, aa + (i - (n - 1) / 2) * (0.5 + r(id, i + 1) * 0.35), len * (0.62 + r(id, i + 5) * 0.16), d - 1, D, start + span);
+          };
+          branch(1, 0, -0.1, -Math.PI / 2 + (r(0, 1) - 0.5) * 0.12, 0.34, 7, 7, 0);
+          for (let i = 0; i < 4; i++) branch(1e4 + i, (i - 1.5) * 0.06, 0.05, Math.PI / 2 + (i - 1.5) * 0.75 + (r(0, i + 2) - 0.5) * 0.3, 0.16, 4, 7, 0.1);
+          g.lineWidth = lw * 2.4; seg(g, [[0, 0.08], [0.02, 3]]);
+          g.fillStyle = GRAY(1); g.beginPath(); g.moveTo(0, -0.14); g.lineTo(-0.1, 0.08); g.lineTo(0.1, 0.08); g.closePath(); g.fill();
+          const k = (t * 0.45 + r(0, 9)) % 1.6; if (k < 1 && grow >= 1) { g.fillStyle = ACC(1); circle(g, 0.01, 0.1 + k * 1.3, 0.045); g.fill(); circle(g, 0, 0, 0.05 * (1 - k)); g.fill(); }
         });
       } },
   };
-
+  // ---- 5b. the ride ----------------------------------------------------------------
+  // One pinned stage. `pos` is the place on the line: 0 to 3 are the stations, 4 is
+  // the tunnel mouth into post-AI. Each world is an ink machine; the next one opens
+  // out of the vanishing point as a tunnel mouth while the last one rushes past.
+  const line = { pos: 0 };
   (() => {
-    const INK = [12, 10, 9], ACCENT = rgb('#a8400c'), PAPER = rgb('#efebe3');
-    const items = [...document.querySelectorAll('[data-emb]')].filter((el) => EMB[el.dataset.emb]).map((el) => ({
-      el, cv: el.querySelector('.mind__art, .card__art'), e: EMB[el.dataset.emb], st: null, w: 0, h: 0, on: false, t: 0,
-      pal: el.classList.contains('card') ? [rgb(el.dataset.ink || '#e8e2d9'), rgb(el.dataset.acc || '#f97f3a'), [0, 0, 0]] : [INK, ACCENT, PAPER],
-    }));
-    if (!items.length) return;
-    const off = document.createElement('canvas'), og = off.getContext('2d', { willReadFrequently: true });
-    function render(it, dt) {
-      const r = it.cv.getBoundingClientRect(), w = Math.max(60, Math.round(r.width / 2)), h = Math.max(45, Math.round(r.height / 2));
-      if (w !== it.w || h !== it.h) { it.w = it.cv.width = w; it.h = it.cv.height = h; it.st = it.e.init ? it.e.init(w, h) : {}; }
-      if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
-      og.setTransform(1, 0, 0, 1, 0, 0); og.fillStyle = '#fff'; og.fillRect(0, 0, w, h);
-      og.lineCap = 'round'; og.lineJoin = 'round'; og.setLineDash([]);
-      og.save(); it.e.draw(og, w, h, it.t, it.st, dt); og.restore();
-      const src = og.getImageData(0, 0, w, h).data, g = it.cv.getContext('2d'), out = g.createImageData(w, h), d = out.data, [IN, AC, PA] = it.pal;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4, R = src[i] / 255, G = src[i + 1] / 255, th = BAYER[(y & 7) * 8 + (x & 7)];
-        const c = R - G > th ? AC : 1 - R > th ? IN : PA;
-        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    const sec = document.querySelector('.ride'); if (!sec) return;
+    const stage = sec.querySelector('.ride__stage'), cv = sec.querySelector('.ride__art'), g = cv.getContext('2d');
+    // ink, accent, paper, rail. `x` is where the track vanishes; `r` is how coarse the machine runs
+    const WORLD = [
+      { k: 'wiener', x: 0.68, r: 1, ink: ['#140504', '#ffe9d6', '#f0391c', '#140504'] },
+      { k: 'turing', x: 0.68, r: 2, ink: ['#7d1408', '#7d1408', '#000000', '#e8e2d9'] },
+      { k: 'uexkull', x: 0.3, r: 1, ink: ['#8d92ff', '#ffd83d', '#1b1fd1', '#f6efe0'] },
+      { k: 'cajal', x: 0.7, r: 1, ink: ['#d27a10', '#e5381b', '#fdb52c', '#14100a'] },
+    ].map((m) => { const off = document.createElement('canvas'); return { ...m, e: EMB[m.k], ink: m.ink.map(rgb), off, og: off.getContext('2d', { willReadFrequently: true }), st: null }; });
+    const stns = [...sec.querySelectorAll('.stn')].map((el) => ({ el, vis: el.querySelector('.stn__vis'), word: el.querySelector('.word') }));
+    const tc = document.createElement('canvas'), tg = tc.getContext('2d', { willReadFrequently: true });
+    let w = 0, h = 0, W = 0, H = 0, cell = 3, small = false, noise = null, out = null, vel = 0, first = true, hy = 0.47;
+    const at = () => { // where the scroll says the train should be, with a dwell at each stop
+      const q = -sec.getBoundingClientRect().top / Math.max(1, sec.offsetHeight - innerHeight) * 4;
+      if (q < 0) return Math.max(-0.6, q * 0.3); if (q >= 4) return 4;
+      const i = Math.floor(q); return reduced ? Math.round(q) : i + smooth(0.2, 0.8, q - i);
+    };
+    const run = (m, t, dt, q) => {
+      const c = m.og, mw = Math.ceil(w / m.r), mh = Math.ceil(h / m.r);
+      Object.assign(AT, small ? { x: 0.5, y: 0.32, k: 0.66 } : { x: m.x, y: 0.47, k: 0.92 });
+      if (!m.st) { m.off.width = mw; m.off.height = mh; m.st = m.e.init(mw, mh); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, mw, mh); c.lineCap = c.lineJoin = 'round'; c.setLineDash([]);
+      if (reduced && !m.st.ran) { m.st.ran = true; if (m.k === 'turing') for (let i = 0; i < 50; i++) m.e.draw(c, mw, mh, t, m.st, 0); }
+      m.e.draw(c, mw, mh, t, m.st, reduced && m.k === 'wiener' ? 0.2 : dt, q && { x: q.x / m.r, y: q.y / m.r });
+      return c.getImageData(0, 0, mw, mh);
+    };
+    // rails, sleepers and gantries in perspective. Black is rail, red is a signal.
+    function track(vx, vy, bend, dist, t) {
+      tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, w, h); tg.fillStyle = tg.strokeStyle = '#000'; tg.lineCap = 'butt';
+      const G = (h - vy) * 1.02, K = Math.min(w * (small ? 0.24 : 0.13), h * 0.24), far = 30;
+      const X = (x, z) => vx + x * K / z + bend * w * ((1 - 1 / z) - 1) * 0.9, Y = (z, y = 0) => vy + (G - y * K) / z; // y is height above the ballast
+      const quad = (a, b, z0, z1) => { tg.beginPath(); tg.moveTo(X(a, z0), Y(z0)); tg.lineTo(X(b, z0), Y(z0)); tg.lineTo(X(b, z1), Y(z1)); tg.lineTo(X(a, z1), Y(z1)); tg.closePath(); tg.fill(); };
+      tg.globalAlpha = 1; for (let z = 0.8 - dist % 0.8; z < 20; z += 0.8) if (z > 0.6) quad(-1.7, 1.7, z, z + 0.26);
+      [-1, 1].forEach((s) => { for (let z = 0.8; z < far; z *= 1.25) quad(s - 0.11, s + 0.11, z, z * 1.27); });
+      for (let n = Math.floor(dist / 8), i = 0; i < 5; i++) { // gantries, one every eight lengths, so none stands close at a stop
+        const z = (n + i + 1) * 8 - dist - 1.2; if (z < 0.5) continue;
+        const lw = Math.max(1, K * 0.13 / z), a = X(-3.6, z), b = X(3.6, z), y0 = Y(z), y1 = Y(z, 8.4);
+        tg.lineWidth = lw; tg.beginPath(); tg.moveTo(a, y0); tg.lineTo(a, y1); tg.lineTo(b, y1); tg.lineTo(b, y0); tg.stroke();
+        tg.lineWidth = Math.max(1, lw * 0.5); tg.beginPath(); tg.moveTo(a, Y(z, 7.7)); tg.lineTo(b, Y(z, 7.7)); for (let k = 0; k < 8; k++) { const x0 = X(-3.6 + k * 0.9, z), x1 = X(-3.6 + k * 0.9 + 0.9, z); tg.moveTo(x0, Y(z, k % 2 ? 8.4 : 7.7)); tg.lineTo(x1, Y(z, k % 2 ? 7.7 : 8.4)); } tg.stroke();
+        tg.fillStyle = (t * 1.4 + n + i) % 2 < 1 ? '#f00' : '#000'; [a, b].forEach((x) => { tg.beginPath(); tg.arc(x, Y(z, 5.4), Math.max(1, K * 0.24 / z), 0, TAU); tg.fill(); }); tg.fillStyle = '#000';
+      }
+      return tg.getImageData(0, 0, w, h).data;
+    }
+    const BARS = ['#f6efe0', '#ffd83d', '#19d8ff', '#3bd16f', '#ff5c9d', '#e8321a', '#1b1fd1'].map(rgb);
+    const kick = runner(sec, (t, dt) => {
+      W = cv.clientWidth; H = cv.clientHeight; small = W <= 900; cell = W < 600 ? 2 : 3; hy = small ? 0.32 : 0.47;
+      const nw = Math.max(60, Math.ceil(W / cell)), nh = Math.max(60, Math.ceil(H / cell));
+      if (nw !== w || Math.abs(nh - h) > (small ? 60 : 0)) { // phones change height as their bars slide away
+        w = cv.width = tc.width = nw; h = cv.height = tc.height = nh; out = g.createImageData(w, h); WORLD.forEach((m) => { m.st = null; });
+        noise = new Float32Array(w * h); const v = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), a = smooth(0, 1, x - i), b = smooth(0, 1, y - j), k = (p, q) => hash(p + s, q); return (k(i, j) * (1 - a) + k(i + 1, j) * a) * (1 - b) + (k(i, j + 1) * (1 - a) + k(i + 1, j + 1) * a) * b; };
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) noise[y * w + x] = (v(x / 26, y / 26, 9) - 0.5) * 0.2 + (v(x / 7, y / 7, 27) - 0.5) * 0.07 + (BAYER[(y & 7) * 8 + (x & 7)] - 0.5) * 0.07;
+      }
+      const goal = at(), was = line.pos; line.pos = first || reduced ? goal : ease(line.pos, goal, dt, 6); first = false;
+      if (Math.abs(goal - line.pos) < 0.0006) line.pos = goal;
+      const pos = line.pos, a = clamp(Math.floor(pos), 0, 3), f = clamp(pos - a), done = pos >= 3.995;
+      vel = ease(vel, dt ? Math.min(3, Math.abs(pos - was) / dt) : 0, dt, 10);
+      stage.classList.toggle('is-done', done);
+      const vxs = small ? 0.5 : (a === 3 ? WORLD[3].x + (0.74 - WORLD[3].x) * smooth(0, 0.8, f) : WORLD[a].x + (WORLD[a + 1].x - WORLD[a].x) * smooth(0, 1, f));
+      const bend = Math.sin(f * Math.PI) * (a % 2 ? -0.1 : 0.1), sway = reduced ? 0 : Math.sin(t * 0.7) * 0.002 + Math.sin(t * 31) * 0.0012 * Math.min(1, vel), VX = (vxs + sway) * w, VY = hy * h;
+      // the stations: subjects come up out of the vanishing point and pass on the right
+      const on = pos < 3.7 ? clamp(Math.round(pos), 0, 3) : -1;
+      stns.forEach((s, i) => {
+        const d = i - pos, live = d < 0.62 && d > -0.44, k = d > 0 ? 3 : 1.8, z = 1 / Math.max(0.08, 1 + d * k), was = s.live; s.live = live;
+        const here = i === on && Math.abs(d) < 0.32; if (here !== s.on) { s.on = here; s.el.classList.toggle('is-on', here); }
+        if (live !== was) { s.el.classList.toggle('is-off', !live); s.el.dispatchEvent(new Event('stage')); }
+        if (!live || !s.word) return;
+        const wx = small ? 0 : (vxs - WORLD[i].x) * W, o = d > 0 ? clamp((0.62 - d) * 6) : clamp((d + 0.44) * 6), side = i === 2 ? -1 : 1;
+        s.vis.style.transform = d ? `translate(${(wx + (d < 0 ? side * (z - 1) * W * 0.3 : 0)).toFixed(1)}px, ${(sway * H * 1.5).toFixed(1)}px) scale(${z.toFixed(4)})` : ''; s.vis.style.opacity = o;
+        const u = 1 / Math.max(0.1, 1 + d * (d > 0 ? 4 : 1.5)); s.word.style.transform = d ? `translate(${(wx * 0.6).toFixed(1)}px, ${(d < 0 ? (u - 1) * -H * 0.45 : 0).toFixed(1)}px) scale(${u.toFixed(4)})` : ''; s.word.style.opacity = d > 0 ? clamp((0.5 - d) * 6) : clamp((d + 0.4) * 6);
+      });
+      if (done) return;
+      // the two worlds in sight
+      const q = p.on ? { x: p.x / cell, y: p.y / cell } : null, m0 = WORLD[a], m1 = f > 0.1 ? WORLD[a + 1] : null, open = f > 0.1;
+      const zoom = (d) => 1 / Math.max(0.12, 1 + d * (d > 0 ? 2.2 : 1.35)), R = !open ? -1 : f > 0.8 ? 9 : 0.16 / (1 - f / 0.84) - 0.18;
+      const A = R < 3 ? run(m0, t, dt, on === a ? q : null) : null, B = m1 ? run(m1, t, dt, on === a + 1 ? q : null) : null;
+      const z0 = zoom(a - pos), z1 = zoom(a + 1 - pos), T = track(VX, VY, bend, (pos + 1) * 24, t), d = out.data;
+      const cx0 = (small ? 0.5 : m0.x) * w, cx1 = m1 ? (small ? 0.5 : m1.x) * w : 0, tk = Math.floor(t * 14), tearing = clamp(vel - 0.35);
+      const lip = 0.012 + 0.05 * clamp(R), CLEAR = -1;
+      for (let y = 0, n = 0; y < h; y++) {
+        const dy = (y - VY) / h, row = y >> 1, r1 = hash(row, tk), tear = tearing > 0 && r1 < 0.5 * tearing ? Math.round((hash(tk, row) - 0.5) * 60 * tearing) : 0;
+        const bar = tearing > 0.1 && hash(y >> 2, tk + 7) < 0.05 * tearing, sy0 = Math.floor(VY + (y - VY) / z0), sy1 = Math.floor(VY + (y - VY) / z1);
+        for (let x = 0; x < w; x++, n++) {
+          const i = n * 4; let next = false, edge = false;
+          if (open) { const dx = Math.abs(x - VX) / h, m = (dy < 0 ? Math.sqrt(dx * dx + dy * dy) : Math.max(dx, dy * 1.35)) + noise[n] * (0.25 + Math.min(1, Math.max(0, R))); next = m < R; edge = !next && m < R + lip; }
+          const W0 = next ? m1 : m0, src = next ? B : A, th = BAYER[(y & 7) * 8 + (x & 7)]; let c;
+          const ta = T[i + 3];
+          if (next && !m1) { d[i + 3] = 0; continue; }                        // the last mouth opens onto post-AI
+          if (edge) c = m0.ink[3];
+          else if (bar) c = BARS[Math.floor((x + tk * 9) / (w / 7)) % 7];
+          else if (ta && ta / 255 > th) c = T[i] > 128 ? W0.ink[1] : W0.ink[3];
+          else if (!src) c = W0.ink[2];
+          else {
+            const z = next ? z1 : z0, iw = src.width, ih = src.height; let sx = Math.floor((next ? cx1 : cx0) + (x + tear - VX) / z) , sy = next ? sy1 : sy0;
+            if (W0.r > 1) { sx = Math.floor(sx / W0.r); sy = Math.floor(sy / W0.r); sx = ((sx % iw) + iw) % iw; sy = ((sy % ih) + ih) % ih; }
+            if (sx < 0 || sy < 0 || sx >= iw || sy >= ih) c = W0.ink[2];
+            else { const j = (sy * iw + sx) * 4, r = src.data[j] / 255, gg = src.data[j + 1] / 255; c = r - gg > th ? W0.ink[1] : 1 - r > th ? W0.ink[0] : W0.ink[2]; }
+          }
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        }
       }
       g.putImageData(out, 0, 0);
-    }
-    let raf = 0, last = 0;
-    function loop(now) {
-      raf = 0;
-      const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
-      let any = false;
-      items.forEach((it) => { if (it.on) { any = true; it.t += dt; render(it, dt); } });
-      if (any && !document.hidden) raf = requestAnimationFrame(loop); else last = 0;
-    }
-    if (reduced) {
-      // one still per machine, after letting it run for a while
-      items.forEach((it) => near(it.el, (on) => { if (!on || it.w) return; it.t = 0; render(it, 0.05); for (let k = 0; k < 160; k++) { it.t += 0.05; it.e.draw(og, it.w, it.h, it.t, it.st, 0.05); } render(it, 0.05); }));
-      return;
-    }
-    items.forEach((it) => near(it.el, (on) => { it.on = on; if (on && !raf) raf = requestAnimationFrame(loop); }, '80px 0px'));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
-    // no resize handler: render() re-initialises a machine only when its canvas size really changes,
-    // so a phone's collapsing address bar doesn't restart them
+    }, '0px 0px');
+    const p = pointer(stage, kick);
+    if (reduced) addEventListener('scroll', kick, { passive: true });
+    stage.addEventListener('click', (ev) => { const m = WORLD[3]; if (Math.round(line.pos) !== 3 || !m.st || ev.target.closest('a, button')) return; Object.assign(AT, { k: 0.92 }); const r = cv.getBoundingClientRect(); m.e.plant(m.st, w, h, { x: (ev.clientX - r.left) / cell, y: (ev.clientY - r.top) / cell }); if (reduced) kick(); });
+    // keyboard: a control inside a station brings that station in
+    const go = (i, how) => scrollTo({ top: scrollY + sec.getBoundingClientRect().top + i / 4 * (sec.offsetHeight - innerHeight), behavior: how });
+    stns.forEach((s, i) => s.el.addEventListener('focusin', () => { if (Math.round(at()) !== i || Math.abs(at() - i) > 0.2) go(i, 'auto'); }));
   })();
 
-  // ---- 3. dithered paintings ------------------------------------------------
+  // ---- 5c. the line along the bottom ----------------------------------------------
   (() => {
-    const cards = [...document.querySelectorAll('.card[data-art]')];
-    async function prepare(card) {
-      const cv = card.querySelector('.card__art');
-      const img = await load(card.dataset.art).catch(() => null);
-      if (!img) return null;
-      const r = cv.getBoundingClientRect(), cell = 2;
-      const w = Math.max(40, Math.round(r.width / cell)), h = Math.max(30, Math.round(r.height / cell));
-      cv.width = w; cv.height = h;
-      // crop (fractions of the source), then cover the panel
-      const [cx, cy, cw, ch] = (card.dataset.crop || '0 0 1 1').split(/\s+/).map(Number);
-      const sx = cx * img.naturalWidth, sy = cy * img.naturalHeight, sw = cw * img.naturalWidth, sh = ch * img.naturalHeight;
-      const s = Math.max(w / sw, h / sh), dw = sw * s, dh = sh * s;
-      const g = cv.getContext('2d', { willReadFrequently: true });
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(img, sx, sy, sw, sh, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      const d = g.getImageData(0, 0, w, h).data, n = w * h, L = new Float32Array(n), inv = card.hasAttribute('data-invert');
-      for (let i = 0; i < n; i++) { const v = (d[i * 4] * 0.2126 + d[i * 4 + 1] * 0.7152 + d[i * 4 + 2] * 0.0722) / 255; L[i] = inv ? 1 - v : v; }
-      const sorted = Float32Array.from(L).sort(), lo = sorted[Math.floor(n * 0.02)], hi = sorted[Math.floor(n * 0.995)] || 1;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = y * w + x, dx = (x / w - 0.5) * 2, dy = (y / h - 0.5) * 2;
-        L[i] = clamp((L[i] - lo) / (hi - lo + 1e-3)) * clamp((1.2 - Math.hypot(dx * 0.8, dy)) / 0.35);   // levels, then fade into the black
+    const nav = document.querySelector('.line'); if (!nav) return;
+    const st = nav.querySelector('.line__st'), as = [...st.querySelectorAll('a')], ride = document.querySelector('.ride');
+    const touch = document.querySelector('.touch'), art = document.getElementById('articles'), con = document.getElementById('contact'), cv = document.createElement('canvas'), g = cv.getContext('2d');
+    cv.className = 'line__sq'; cv.setAttribute('aria-hidden', 'true'); st.before(cv);
+    // the line as loose squares: a block of nine at each station, a single file between.
+    // They fill as you travel and never quite sit still; the faster the ride, the more they shake.
+    let shake = 0, beat = 0, last = -1;
+    function squares() {
+      const w = st.clientWidth, h = 32, s = Math.min(2, devicePixelRatio || 1), n = as.length, seg = w / n, u = w < 600 ? 6 : 8, gap = w < 600 ? 2 : 3, a = u + gap, q = Math.max(0, last), now = Math.round(q); if (!w) return;
+      if (cv.width !== Math.round(w * s)) { cv.width = Math.round(w * s); cv.height = h * s; cv.style.width = w + 'px'; cv.style.left = st.offsetLeft + 'px'; }
+      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, w, h); beat++;
+      const amp = reduced ? 0 : 0.7 + Math.min(3, shake * 60); shake *= 0.75;
+      const sq = (x, y, at, k, hot) => {
+        const on = at <= q + 0.02, j = (m) => (hash(k * 7 + m, beat) - 0.5) * 2 * amp * (hot ? 1.5 : 1), front = !reduced && !on && at < q + 0.3 && hash(k, beat + 5) < 0.3;
+        g.fillStyle = hot && on ? '#ffd83d' : on || front ? '#f0391c' : '#5a5048'; g.fillRect(x - u / 2 + j(1), y - u / 2 + j(2), u, u);
+      };
+      for (let i = 0; i < n; i++) {
+        const cx = (i + 0.5) * seg; for (let k = 0; k < 9; k++) sq(cx + (k % 3 - 1) * a, h / 2 + (Math.floor(k / 3) - 1) * a, i, i * 40 + k, i === now);
+        if (i < n - 1) { const from = cx + a * 2, room = seg - a * 4, m = Math.max(1, Math.floor(room / a) + 1); for (let k = 0; k < m; k++) { const x = from + (m > 1 ? k * room / (m - 1) : room / 2); sq(x, h / 2, i + (x - cx) / seg, i * 40 + 9 + k, false); } }
       }
-      card._p = { g, w, h, L, ink: rgb(card.dataset.ink || '#e8e2d9') };
-      return card._p;
     }
-    function draw(card, k = 1, boost = 0) {
-      const p = card._p; if (!p) return;
-      const { g, w, h, L, ink } = p, id = g.createImageData(w, h), d = id.data, gam = 1.05 - boost * 0.3;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = y * w + x, on = L[i] ** gam * k > BAYER[(y & 7) * 8 + (x & 7)];
-        d[i * 4] = on ? ink[0] : 0; d[i * 4 + 1] = on ? ink[1] : 0; d[i * 4 + 2] = on ? ink[2] : 0; d[i * 4 + 3] = 255;
+    if (!reduced) setInterval(() => { if (!document.hidden && nav.classList.contains('is-up')) squares(); }, 80);
+    let busy = 0;
+    function tick() {
+      busy = 0; const vh = innerHeight, top = (e) => e.getBoundingClientRect().top;
+      nav.classList.toggle('is-up', top(ride) < vh * 0.35);
+      const e = touch.getBoundingClientRect(), c = top(con);
+      const rr = ride.getBoundingClientRect(); if (rr.bottom <= 0) line.pos = 4; else if (rr.top >= vh) line.pos = 0; // jumped clean past it
+      let q = line.pos; if (q >= 3.99) q = c < vh ? 5 + clamp(1 - c / (vh * 0.7)) : 4 + smooth(0, 1, clamp((vh * 1.15 - e.bottom + vh * 0) / (vh * 0.9)));
+      q = Math.max(0, q); if (q !== last) { shake = Math.max(shake, Math.min(1, last < 0 ? 0 : Math.abs(q - last)));
+        const near1 = Math.round(q); last = q; if (reduced) squares();
+        as.forEach((l, i) => { if (i === near1) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
       }
-      g.putImageData(id, 0, 0);
+      if (Math.abs(line.pos - (line.seen || 0)) > 0.0005) { line.seen = line.pos; ask(); }
     }
-    // the plate develops when it first comes into view
-    function develop(card) {
-      if (reduced) { draw(card); return; }
-      const t0 = performance.now();
-      const step = (now) => { const k = clamp((now - t0) / 1100); draw(card, 1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    }
-    const seen = new IntersectionObserver((es) => es.forEach(async (e) => { if (e.isIntersecting) { seen.unobserve(e.target); if (await prepare(e.target)) develop(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
-    cards.forEach((c) => {
-      seen.observe(c);
-      c.addEventListener('pointerenter', () => draw(c, 1, 1));
-      c.addEventListener('pointerleave', () => draw(c, 1, 0));
-    });
-    let rz = 0;
-    addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => cards.forEach(async (c) => {
-      if (c._p && Math.round(c.querySelector('.card__art').getBoundingClientRect().width / 2) !== c._p.w && await prepare(c)) draw(c);
-    }), 200); });
+    const ask = () => { if (!busy) busy = requestAnimationFrame(tick); };
+    addEventListener('scroll', () => { ask(); setTimeout(ask, 250); setTimeout(ask, 700); }, { passive: true }); addEventListener('resize', () => { ask(); if (reduced) squares(); }); ask();
   })();
 
-  // ---- 4. dithered seams ----------------------------------------------------
+  // ---- 5d. post-AI: the track runs on into the dream ---------------------------------
+  // Frames from Google's DeepDream notebook (2015): the sky, then the sky dreamt at
+  // deeper and deeper layers, ending in the zoom's frame 29 (dogs, pagodas).
+  (() => {
+    const post = document.querySelector('.post'); if (!post) return;
+    const dc = post.querySelector('.dream'), VOCAB = ['dog', 'eye', 'eyes', 'pagoda', 'slug', 'bird', 'fur', 'feather', 'temple', 'iris', 'spiral', 'scales', 'dogslug', 'tower', 'snout', 'eye'], words = [];
+    post.querySelectorAll('[data-hallucinate], .drift li').forEach((el) => {
+      const text = el.textContent, sr = document.createElement('span'), vis = document.createElement('span');
+      sr.className = 'sr'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
+      text.split(/(\s+)/).forEach((x) => { if (!x || /^\s+$/.test(x)) { vis.append(x); return; } const s = document.createElement('span'); s.className = 'hw'; s.textContent = x; s.dataset.w = x; vis.append(s); words.push(s); });
+      el.textContent = ''; el.append(sr, vis);
+    });
+    // the drifting lines swap words only among themselves, like a cut-up
+    const DRIFT = words.filter((s) => s.closest('.drift')).map((s) => s.dataset.w);
+    let key = '';
+    function hallucinate(amount, t) {
+      const b = Math.floor(scrollY / 40) + (reduced ? 0 : Math.floor(t * 2.6)), k = amount > 0.01 ? b : 'awake'; if (k === key) return; key = k;
+      words.forEach((s, i) => {
+        const swap = !reduced && hash(i, b) < amount * 0.4, x = swap ? (s.closest('.drift') ? DRIFT : VOCAB)[Math.floor(hash(i + 3e4, b) * (s.closest('.drift') ? DRIFT : VOCAB).length)] : s.dataset.w;
+        if (s.textContent !== x) s.textContent = x; s.classList.toggle('hw--swap', swap);
+        s.style.transform = amount > 0.02 && !reduced ? `translate(${((hash(i, b + 1) - 0.5) * amount * 8).toFixed(1)}px, ${((hash(i + 1e4, b) - 0.5) * amount * 6).toFixed(1)}px) rotate(${((hash(i + 2e4, b) - 0.5) * amount * 7).toFixed(1)}deg)` : '';
+      });
+    }
+    const FRAG = `precision highp float;
+uniform vec2 u_res; uniform float u_t, u_z, u_a, u_d, u_x, u_z0, u_z1, u_run, u_vx; uniform sampler2D u_f0, u_f1;
+${GLSL_LIB}
+vec3 frame(sampler2D s, vec2 uv, float z) {
+  float sa = u_res.x / u_res.y, ia = 1.78; vec2 k = sa > ia ? vec2(1.0, ia / sa) : vec2(sa / ia, 1.0);
+  return texture2D(s, 0.5 + (uv - 0.5) * k / z).rgb;
+}
+void main() {
+  vec2 fc = gl_FragCoord.xy, uv = vec2(fc.x / u_res.x, 1.0 - fc.y / u_res.y), p = (fc - 0.5 * u_res) / min(u_res.x, u_res.y);
+  float r = length(p), an = atan(p.y, p.x), b = b8(fc);
+  vec2 lp = vec2(log(r + 0.02) * 1.2 - u_z, an / 3.14159 * 2.0), q = vec2(fbm(lp * 2.0 + u_t * 0.05), fbm(lp * 2.0 + 4.1 - u_t * 0.04));
+  float f = fbm(lp * 3.0 + 2.6 * q);
+  vec2 w = uv + (q - 0.5) * 0.03 * u_a;
+  vec3 col = mix(frame(u_f0, w, u_z0), frame(u_f1, w, u_z1), u_x);
+  col = mix(col, col * (0.7 + 0.6 * f), 0.35 * u_a);
+  col = floor(col * 4.0 + b) / 4.0;
+  // the dissolve: large blocks first, finer as it completes
+  float m = step(h(floor(fc / mix(26.0, 2.0, u_d))), u_d * 1.04) * step(0.004, u_d);
+  col *= m * (1.0 - 0.62 * exp(-pow((uv.y - 0.45) / 0.2, 2.0))); // darker behind the title
+  // the track, straight ahead, bending as the dream takes hold
+  vec2 g = (fc / u_res.y - vec2(u_vx * u_res.x / u_res.y, 0.53)) + (q - 0.5) * vec2(0.5, 0.12) * u_a;
+  if (g.y < -0.004) {
+    float z = 0.53 / -g.y, x = g.x * z / 0.24, fade = exp(-z * 0.05);
+    float rail = 1.0 - step(0.1, abs(abs(x) - 1.0)), tie = step(abs(x), 1.7) * step(fract((z + u_run) / 0.8), 0.33) * step(z, 18.0);
+    float ink = max(rail, tie) * step(b + 0.01, fade * 1.15);
+    col = mix(col, u_a > 0.02 ? mix(vec3(0.91, 0.886, 0.85), 1.0 - col, u_a * 0.6) : vec3(0.91, 0.886, 0.85), ink);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+    const gl = dc.getContext('webgl', { antialias: false }); let u = null, tex = [];
+    if (gl) try { u = program(gl, FRAG); gl.uniform1i(u.u_f0, 0); gl.uniform1i(u.u_f1, 1); } catch (e) { console.warn('dream', e.message); }
+    const io = near(post, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([0, 1, 2, 3, 4].map((i) => load(`assets/dream/frames/${i}.jpg`))).then((ims) => { tex = ims.map((im) => { gl.activeTexture(gl.TEXTURE0); return texture(gl, im); }); kick(); }).catch(() => {}); }, '900px 0px');
+    const kick = runner(post, (t) => {
+      if (line.pos < 3.05 && post.getBoundingClientRect().top > -innerHeight * 1.4) return; // still hidden behind the ride
+      const vh = innerHeight, room = post.offsetHeight - vh, start = 1.5 * vh, q = clamp((-post.getBoundingClientRect().top - start) / (room - start)); // 0 as the ride ends, 1 as it leaves
+      const wake = 1 - smooth(0.88, 1, q), d = tex.length ? smooth(0.1, 0.5, q) * wake : 0, a = smooth(0.25, 0.65, q) * wake;
+      post.style.setProperty('--dream', a.toFixed(3)); hallucinate(a, t);
+      if (!u) return;
+      const cell = innerWidth < 600 ? 1.5 : 2.5, w = Math.round(dc.clientWidth / cell), h = Math.round(dc.clientHeight / cell); if (dc.width !== w || dc.height !== h) { dc.width = w; dc.height = h; gl.viewport(0, 0, w, h); }
+      if (tex.length) {
+        const fq = clamp((q - 0.1) / 0.8) * 4, i = Math.min(3, Math.floor(fq)), x = fq - i;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[i + 1]);
+        gl.uniform1f(u.u_x, smooth(0.45, 1, x)); gl.uniform1f(u.u_z0, 1 + 0.45 * x); gl.uniform1f(u.u_z1, 1 + 0.1 * x);
+      }
+      gl.uniform2f(u.u_res, w, h); gl.uniform1f(u.u_t, reduced ? 0 : t); gl.uniform1f(u.u_vx, innerWidth <= 900 ? 0.5 : 0.74); gl.uniform1f(u.u_z, q * 5); gl.uniform1f(u.u_a, a); gl.uniform1f(u.u_d, reduced ? d * 0.6 : d); gl.uniform1f(u.u_run, line.pos * 14 + q * 40 + (reduced ? 0 : t * 0.5));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    if (reduced) addEventListener('scroll', kick, { passive: true });
+  })();
+
+  // ---- 5e. the touch: a finger, a phone, and the body answering --------------------
+  // Four registered frames from Homonin's Touch sequence. The arm reaches out of the
+  // dark in dither; contact lights the phone; vessels, nerves, then muscle and bone
+  // run back down the arm from the fingertip; and it all goes to dust before Articles.
+  (() => {
+    const sec = document.querySelector('.touch'); if (!sec) return;
+    const cv = sec.querySelector('.layer'), split = (el) => {
+      const text = el.textContent, sr = document.createElement('span'), vis = document.createElement('span'), out = [];
+      sr.className = 'sr'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
+      text.split(' ').forEach((w, i) => { if (i) vis.append(' '); const box = document.createElement('span'); box.className = 'tw'; [...w].forEach((c) => { const s = document.createElement('span'); s.textContent = c; box.append(s); out.push(s); }); vis.append(box); });
+      el.textContent = ''; el.append(sr, vis); return out;
+    };
+    const lose = split(sec.querySelector('.touch__a')), gain = split(sec.querySelector('.touch__b'));
+    const FRAG = `precision highp float;
+uniform vec2 u_res, u_c; uniform float u_t, u_q, u_w; uniform sampler2D u_f0, u_f1, u_f2, u_f3;
+${GLSL_LIB}
+float sm(float a, float b, float x) { return smoothstep(a, b, x); }
+void main() {
+  vec2 fc = gl_FragCoord.xy, s = vec2(fc.x, u_res.y - fc.y), uv = u_c + (s - 0.5 * u_res) / vec2(u_w, u_w / 1.792);
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  vec2 d = (uv - vec2(0.655, 0.375)) * vec2(1.792, 1.0); float b = b8(fc), r = length(d) + (fbm(uv * 9.0) - 0.5) * 0.16;
+  float hit = sm(0.19, 0.24, u_q), ring = 0.0;
+  // rings on the painting itself: one hard one at contact, then slow ones
+  float pulse = (u_q - 0.19) * 9.0; ring += exp(-pow((r - pulse) * 16.0, 2.0)) * step(0.0, pulse) * step(pulse, 1.8);
+  ring += hit * 0.35 * exp(-pow((r - fract(u_t * 0.22) * 1.2) * 30.0, 2.0)) * (1.0 - fract(u_t * 0.22));
+  vec2 w = uv + normalize(d + 0.0001) * ring * 0.012;
+  vec3 col = texture2D(u_f0, w).rgb, base = col; float edge = 0.0, k;
+  k = (u_q - 0.27) * 11.0; col = mix(col, texture2D(u_f1, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
+  k = (u_q - 0.42) * 11.0; col = mix(col, texture2D(u_f2, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
+  k = (u_q - 0.57) * 11.0; col = mix(col, texture2D(u_f3, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
+  col = mix(col, vec3(1.0, 0.62, 0.28), clamp(edge * 0.8 + ring * 0.7, 0.0, 0.9));
+  // before contact, and again at the end, only two inks
+  float lum = dot(base, vec3(0.3, 0.59, 0.11)), glow = exp(-dot(d - vec2(0.0, -0.03), d - vec2(0.0, -0.03)) * 26.0);
+  float ink = step(b * 0.62 + 0.13, lum * (1.0 - glow * (1.0 - hit) * 0.8));
+  float reach = step(uv.x + (n(uv * 24.0) - 0.5) * 0.12, mix(-0.12, 0.8, sm(0.0, 0.19, u_q)));
+  float colour = sm(0.2, 0.3, u_q) * (1.0 - sm(0.76, 0.84, u_q));
+  float seen = colour >= 1.0 ? 1.0 : step(h(floor(fc / 3.0)), colour);
+  vec3 bone = vec3(0.91, 0.886, 0.85) * ink * max(reach, hit);
+  col = mix(bone, floor(col * 6.0 + b) / 6.0, seen);
+  // dust: pixels leave from the phone outward
+  float gone = sm(0.84, 0.99, u_q) * 1.5; col *= step(gone, h(floor(fc / 2.0)) * 0.5 + 0.02 + clamp(r, 0.0, 1.0) * 0.98 + step(gone, 0.0001));
+  // the picture has no frame
+  float f = sm(0.0, 0.16, uv.y) * sm(1.0, 0.84, uv.y) * sm(1.0, 0.85, uv.x); col *= step(b * 0.98, f);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+    const gl = cv.getContext('webgl', { antialias: false }); let u = null, ready = false;
+    if (gl) try { u = program(gl, FRAG); [0, 1, 2, 3].forEach((i) => gl.uniform1i(u['u_f' + i], i)); } catch (e) { console.warn('touch', e.message); }
+    const io = near(sec, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([0, 1, 2, 3].map((i) => load(`assets/img/touch/${i}.webp`))).then((ims) => { ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); }); ready = true; sec.classList.add('gl'); kick(); }).catch(() => {}); }, '1200px 0px');
+    let key = '';
+    const kick = runner(sec, (t) => {
+      const vh = innerHeight, q = clamp((-sec.getBoundingClientRect().top + vh * 0.6) / (sec.offsetHeight - vh * 0.5));
+      if (!reduced) {
+        const lost = smooth(0.34, 0.66, q) * 0.62, won = smooth(0.3, 0.6, q), k = lost.toFixed(2) + won.toFixed(2) + (q > 0.06);
+        if (k !== key) { key = k; lose.forEach((s, i) => { const g = hash(i, 8) < lost; s.style.opacity = q < 0.06 ? 0 : g ? 0.2 : 1; s.style.transform = g ? `translateY(${(4 + hash(i, 9) * 22).toFixed(0)}px)` : ''; }); gain.forEach((s, i) => { s.style.opacity = hash(i, 5) < won * 1.02 ? 1 : 0; }); }
+      }
+      if (!ready) return;
+      const cell = innerWidth < 600 ? 1.25 : 2, w = Math.round(cv.clientWidth / cell), hh = Math.round(cv.clientHeight / cell); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
+      const iw = Math.min(Math.max(w, hh * 1.792), w / 0.6), f = w / iw; // on a phone the arm keeps its length and the dark takes the rest
+      gl.uniform2f(u.u_res, w, hh); gl.uniform2f(u.u_c, clamp(0.8 - f / 2, f / 2, 1 - f / 2), 0.48); gl.uniform1f(u.u_w, iw); gl.uniform1f(u.u_t, reduced ? 1.6 : t); gl.uniform1f(u.u_q, reduced ? Math.min(0.7, Math.max(0.36, q)) : q);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    if (reduced) addEventListener('scroll', kick, { passive: true });
+  })();
+
+  // ---- 6. hermes ------------------------------------------------------------------
+  (() => {
+    const sec = document.querySelector('.herm'); if (!sec) return;
+    const cv = sec.querySelector('.layer'), slot = sec.querySelector('.slot'), sg = sec.querySelector('.herm__signal'), g = sg.getContext('2d'), mail = sec.querySelector('.mail');
+    let x = 0, y = 0, hot = 0, want = 0, ph = 0;
+    const api = shaderPoster(sec, cv, `precision highp float; uniform vec2 u_res, u_tilt; uniform vec4 u_r; uniform float u_t, u_s; uniform sampler2D u_0, u_1;
+${GLSL_LIB}
+float dep(vec2 q) { return texture2D(u_1, clamp(q, 0.002, 0.998)).r; }
+void main() {
+  // one ink, one paper: everything between is dots
+  vec2 cell = floor(vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / (1.5 * u_s)), px = (cell + 0.5) * 1.5 * u_s, q = (px - u_r.xy) / u_r.zw;
+  vec2 v = u_tilt * vec2(0.045, 0.03), o = q;
+  for (int i = 0; i < 6; i++) o = q - v * (dep(o) - 0.35);
+  if (o.x < 0.0 || o.y < 0.0 || o.x > 1.0 || o.y > 1.0) { gl_FragColor = vec4(0.0); return; }
+  vec4 c = texture2D(u_0, o); if (c.a < 0.5) { gl_FragColor = vec4(0.0); return; }
+  vec2 e = vec2(0.006, 0.008);
+  vec3 nr = normalize(vec3(-(dep(o + vec2(e.x, 0.0)) - dep(o - vec2(e.x, 0.0))) * 8.0, -(dep(o + vec2(0.0, e.y)) - dep(o - vec2(0.0, e.y))) * 8.0, 1.0));
+  float lit = dot(nr, normalize(vec3(u_tilt * 1.5, 0.8)));
+  float L = (c.r / c.a) * (0.5 + 0.72 * max(0.0, lit));
+  // dissolve into loose dots at the foot
+  float gone = smoothstep(0.86, 1.02, o.y + (n(o * 30.0) - 0.5) * 0.12);
+  if (b8(cell) < gone) { gl_FragColor = vec4(0.0); return; }
+  gl_FragColor = vec4(L > b8(cell) * 0.86 + 0.06 ? vec3(0.985, 0.972, 0.94) : vec3(0.047, 0.039, 0.035), 1.0);
+}`, ['assets/img/posters/hermes.webp', 'assets/img/posters/hermes-d.webp'], (gl, u, s, t, dt) => {
+      const W = cv.clientWidth, H = cv.clientHeight, i = reduced ? 0 : 1;
+      x = ease(x, p.on ? p.x / W * 2 - 1 : -0.35 + Math.sin(t * 0.4) * 0.5 * i, dt, 4); y = ease(y, p.on ? p.y / H * 2 - 1 : -0.3 + Math.cos(t * 0.33) * 0.3 * i, dt, 4);
+      gl.uniform4f(u.u_r, ...contain(slot, cv, 1100 / 821, s)); gl.uniform2f(u.u_tilt, x, y);
+    });
+    // the instrument round the head: ring, orbit, nose line, and the message leaving as a dotted wave
+    const kick = runner(sec, (t, dt) => {
+      const s = fitCanvas(sg, 2), W = sg.clientWidth, [bx, by, bw, bh] = contain(slot, sg, 1100 / 821, 1), cx = bx + bw * 0.45, cy = by + bh * 0.46, R = bh * 0.47, ny = cy;
+      hot = ease(hot, want, dt, 5); ph += dt * (0.5 + hot * 1.8);
+      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, W, sg.clientHeight); g.strokeStyle = g.fillStyle = '#0c0a09'; g.lineCap = 'butt';
+      if (W > 900) { // the track comes in from the articles and ends at the ring
+        const top = cy - R * 1.24, at = (f) => { const v = smooth(0, 1, f); return [W / 2 + (cx - W / 2) * v, top * f]; }, gw = 39;
+        for (let y = 6; y < top; y += 44) { const [x] = at(y / top); g.fillRect(x - 66, y, 132, 16); }
+        [-1, 1].forEach((k) => { g.lineWidth = 10; g.beginPath(); for (let i = 0; i <= 24; i++) { const [x, y] = at(i / 24); g.lineTo(x + k * gw, y); } g.stroke(); }); g.fillRect(cx - 74, top - 12, 148, 12);
+      }
+      g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke(); g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R * 0.965, 0, TAU); g.stroke();
+      for (let i = 0; i < 120; i++) { const a = i / 120 * TAU + ph * 0.06, l = i % 10 ? 1.03 : 1.065; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 1.015, cy + Math.sin(a) * R * 1.015); g.lineTo(cx + Math.cos(a) * R * l, cy + Math.sin(a) * R * l); g.stroke(); }
+      for (let i = 0; i < 90; i++) { const a = -2.5 + i / 90 * 3.6 - ph * 0.05; g.beginPath(); g.arc(cx + Math.cos(a) * R * 1.2, cy + Math.sin(a) * R * 1.2, 1.3, 0, TAU); g.fill(); }
+      const oa = -0.9 - ph * 0.35; g.beginPath(); g.arc(cx + Math.cos(oa) * R * 1.2, cy + Math.sin(oa) * R * 1.2, 7, 0, TAU); g.fill();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(0, ny); g.lineTo(cx - R, ny); g.stroke(); g.beginPath(); g.arc(cx - R, ny, 8, 0, TAU); g.fill();
+      const x0 = cx + R * 1.06, span = Math.max(60, W - x0), wave = (u) => ny + Math.sin(u / 74 - ph * 1.6) * 34 * Math.sin(Math.min(1, u / span) * Math.PI * 0.9 + 0.1);
+      for (let u = 0; u < W - x0; u += 9) { const near1 = Math.exp(-(((u / span - (ph * 0.22) % 1.2) * 7) ** 2)); g.beginPath(); g.arc(x0 + u, wave(u), 1.6 + near1 * (3 + hot * 2), 0, TAU); g.fill(); }
+      const ux = ((ph * 0.22) % 1.2) * span; g.beginPath(); g.arc(x0 + ux, wave(ux), 11, 0, TAU); g.fill();
+    });
+    const p = pointer(sec, () => { api.kick(); kick(); });
+    [['pointerenter', 1], ['pointerleave', 0], ['focus', 1], ['blur', 0]].forEach(([n, v]) => mail.addEventListener(n, () => { want = v; }));
+  })();
+
+  // ---- 7. dithered seams ----------------------------------------------------
   (() => {
     const fades = [...document.querySelectorAll('.fade')];
     function draw(el) {
@@ -720,121 +929,18 @@ void main() {
     let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => fades.forEach(draw), 200); });
   })();
 
-  // ---- 5. hallucinating text ------------------------------------------------
-  const VOCAB = ['dog', 'eye', 'eyes', 'pagoda', 'slug', 'bird', 'fur', 'feather', 'temple', 'iris', 'spiral', 'scales', 'dogslug', 'tower', 'snout', 'eye'];
-  const words = [];
-  document.querySelectorAll('[data-hallucinate]').forEach((host) => {
-    const targets = host.matches('h2, p') ? [host] : [...host.querySelectorAll('.card__t, .card__d')];
-    targets.forEach((el) => {
-      const text = el.textContent, sr = document.createElement('span'), vis = document.createElement('span');
-      sr.className = 'sr'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
-      text.split(/(\s+)/).forEach((w) => {
-        if (!w || /^\s+$/.test(w)) { vis.append(w); return; }
-        const s = document.createElement('span'); s.className = 'hw'; s.textContent = w; s.dataset.w = w; vis.append(s); words.push(s);
-      });
-      el.textContent = ''; el.append(sr, vis);
-    });
+  // ---- 7b. retro seams: blinds, driven by the scroll -----------
+  document.querySelectorAll('.retro').forEach((el) => {
+    const cv = el.querySelector('canvas'), g = cv.getContext('2d'), kind = el.dataset.retro, A = el.dataset.from, B = el.dataset.to;
+    const fit = (w, h) => { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.fillStyle = A; g.fillRect(0, 0, w, h); };
+    const DRAW = {
+      // one-bit blinds, closing as you pass
+      blinds(q, t, W, H) {
+        const w = Math.ceil(W / 3), h = Math.ceil(H / 3), n = 9, b = h / n; fit(w, h);
+        for (let i = 0; i < n; i++) { const f = clamp((i + 0.5) / n + (q - 0.5) * 0.7), k = Math.round(b * f); g.fillStyle = '#0c0a09'; g.fillRect(0, Math.round((i + 1) * b) - k - 2, w, 2); g.fillStyle = B; g.fillRect(0, Math.round((i + 1) * b) - k, w, k + 1); }
+      },
+    };
+    const kick = runner(el, (t) => { const r = el.getBoundingClientRect(); DRAW[kind](clamp((innerHeight - r.top) / (innerHeight + r.height)), t, r.width, r.height); });
+    if (reduced) addEventListener('scroll', kick, { passive: true });
   });
-  let lastKey = '';
-  function hallucinate(amount, t) {
-    const bucket = Math.floor(scrollY / 40) + (reduced ? 0 : Math.floor(t / 380)), key = bucket + ':' + (amount > 0.01);
-    if (key === lastKey && amount <= 0.01) return;
-    lastKey = key;
-    words.forEach((s, i) => {
-      const swap = !reduced && hash(i, bucket) < amount * 0.45;
-      const w = swap ? VOCAB[Math.floor(hash(i + 3e4, bucket) * VOCAB.length)] : s.dataset.w;
-      if (s.textContent !== w) s.textContent = w;
-      s.classList.toggle('hw--swap', swap);
-      s.style.transform = amount > 0.02 && !reduced ? `translate(${((hash(i, bucket + 1) - 0.5) * amount * 8).toFixed(1)}px, ${((hash(i + 1e4, bucket) - 0.5) * amount * 6).toFixed(1)}px) rotate(${((hash(i + 2e4, bucket) - 0.5) * amount * 7).toFixed(1)}deg)` : '';
-    });
-  }
-
-  // ---- 6. the dream ---------------------------------------------------------
-  const post = document.getElementById('post');
-  const dc = document.querySelector('.dream');
-  if (!post || !dc) return;
-  // Frames from Google's DeepDream notebook (2015): the sky, then the sky dreamt
-  // at deeper and deeper layers, ending in the zoom's frame 29 (dogs, pagodas).
-  const FRAMES = [0, 1, 2, 3, 4].map((i) => `assets/dream/frames/${i}.jpg`);
-
-  const FRAG = `precision mediump float;
-uniform vec2 u_res; uniform float u_t, u_z, u_a, u_d, u_x, u_z0, u_z1, u_hf, u_px; uniform sampler2D u_f0, u_f1;
-${GLSL_LIB}
-vec3 pal(float t) { return 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); }
-vec3 frame(sampler2D s, vec2 uv, float z) {
-  float sa = u_res.x / u_res.y, ia = 1.78;
-  vec2 k = sa > ia ? vec2(1.0, ia / sa) : vec2(sa / ia, 1.0);
-  return texture2D(s, 0.5 + (uv - 0.5) * k / z).rgb;
-}
-void main() {
-  vec2 uv = vec2(gl_FragCoord.x / u_res.x, 1.0 - gl_FragCoord.y / u_res.y);
-  vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-  float r = length(p), an = atan(p.y, p.x);
-  // log-polar fbm: the fallback dream, and a slow liquid warp over the frames
-  vec2 lp = vec2(log(r + 0.02) * 1.2 - u_z, an / 3.14159 * 2.0);
-  vec2 q = vec2(fbm(lp * 2.0 + u_t * 0.05), fbm(lp * 2.0 + 4.1 - u_t * 0.04));
-  float f = fbm(lp * 3.0 + 2.6 * q);
-  vec3 col = pal(f * 1.6 + u_t * 0.03 + r * 0.3) * (0.45 + 0.7 * f);
-  if (u_hf > 0.5) {
-    vec2 w = uv + (q - 0.5) * 0.03 * u_a;
-    col = mix(frame(u_f0, w, u_z0), frame(u_f1, w, u_z1), u_x);
-    col = mix(col, col * (0.7 + 0.6 * f), 0.35 * u_a);
-  }
-  // posterise through the same ordered dither as the rest of the page
-  float b = b8(gl_FragCoord.xy / u_px);
-  col = floor(col * 4.0 + b) / 4.0;
-  // the dissolve: large blocks first, finer as it completes
-  float cs = mix(40.0, 3.0, u_d);
-  float m = step(h(floor(gl_FragCoord.xy / cs)), u_d * 1.04);
-  gl_FragColor = vec4(col * m, m);
-}`;
-  let gl = null, uni = {}, ftex = [];
-  function initGL() {
-    if (gl !== null) return !!gl;
-    gl = dc.getContext('webgl', { antialias: false, premultipliedAlpha: true, alpha: true }) || false;
-    if (!gl) return false;
-    try { uni = program(gl, FRAG); gl.uniform1i(uni.u_f0, 0); gl.uniform1i(uni.u_f1, 1); gl.uniform1f(uni.u_hf, 0); }
-    catch (e) { console.warn('dream disabled:', e.message); gl = false; return false; }
-    Promise.all(FRAMES.map(load)).then((ims) => { ftex = ims.map((im) => texture(gl, im)); }).catch(() => {});
-    return true;
-  }
-
-  function state() {
-    const vh = innerHeight, r = post.getBoundingClientRect();
-    const q = (-r.top) / Math.max(1, r.height - vh);              // 0 when the section reaches the top, 1 when it leaves
-    // the title "The post-AI era" holds, clean, before anything starts to go
-    const dissolve = smooth(0.14, 0.42, q) * (1 - smooth(0.86, 1.0, q));
-    return { q, dissolve, dream: smooth(0.24, 0.55, q) * (1 - smooth(0.86, 1.0, q)) };
-  }
-
-  let raf = 0, active = false;
-  function frame(t) {
-    raf = 0;
-    const { q, dissolve, dream } = state();
-    const amount = Math.max(dissolve * 0.6, dream);
-    root.style.setProperty('--dream', amount.toFixed(3));
-    hallucinate(amount, t);
-    if (dissolve > 0.003 && initGL()) {
-      const w = Math.round(innerWidth * 0.5), h = Math.round(innerHeight * 0.5);
-      if (dc.width !== w || dc.height !== h) { dc.width = w; dc.height = h; gl.viewport(0, 0, w, h); }
-      if (ftex.length) {
-        // walk the frames with the scroll, zooming into each as the next fades up
-        const fq = clamp((q - 0.14) / 0.7) * (ftex.length - 1), i = Math.min(ftex.length - 2, Math.floor(fq)), x = fq - i;
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ftex[i]);
-        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ftex[i + 1]);
-        gl.uniform1f(uni.u_x, smooth(0.45, 1, x)); gl.uniform1f(uni.u_z0, 1 + 0.45 * x); gl.uniform1f(uni.u_z1, 1 + 0.1 * x); gl.uniform1f(uni.u_hf, 1);
-      }
-      gl.uniform2f(uni.u_res, w, h); gl.uniform1f(uni.u_t, reduced ? 0 : t / 1000); gl.uniform1f(uni.u_px, 1.5);
-      gl.uniform1f(uni.u_z, q * 5); gl.uniform1f(uni.u_a, dream); gl.uniform1f(uni.u_d, reduced ? dissolve * 0.6 : dissolve);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      dc.style.visibility = 'visible';
-    } else dc.style.visibility = 'hidden';
-    if (active && !document.hidden && !reduced) raf = requestAnimationFrame(frame);
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  new IntersectionObserver(([e]) => { active = e.isIntersecting; kick(); }, { rootMargin: '100% 0px 20% 0px' }).observe(post);
-  addEventListener('scroll', kick, { passive: true });
-  addEventListener('resize', kick);
-  document.addEventListener('visibilitychange', kick);
-  kick();
 })();

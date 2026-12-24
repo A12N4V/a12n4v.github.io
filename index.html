@@ -4,30 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Arnav Sharma · The body, computed</title>
-  <meta name="description" content="Arnav Sharma works where medicine meets computation: biodigital twins, medical AI and cybernetics. Building Homonin, a cyber-medical research workspace." />
+  <meta name="description" content="Arnav Sharma is a UC Irvine student building software for medicine and biology, including Homonin, an open-source interface for medical data." />
   <meta name="theme-color" content="#ebe6dc" />
-  <link rel="icon" href="data:," />
+  <link rel="icon" href="assets/img/icon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/img/icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://a12n4v.github.io/" />
   <meta property="og:title" content="Arnav Sharma · The body, computed" />
-  <meta property="og:description" content="Biodigital twins, medical AI and cybernetics. Building Homonin." />
+  <meta property="og:description" content="A UC Irvine student building software for medicine and biology, including Homonin." />
   <meta property="og:image" content="https://a12n4v.github.io/assets/img/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@neurarnav" />
-  <link rel="preload" href="assets/fonts/Italiana-Regular.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="assets/fonts/Italiana-Regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/img/persona-frons.webp" as="image" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <a class="skip" href="#origins">Skip to content</a>
+  <a class="skip" href="#about">Skip to content</a>
 
   <header class="bar">
     <a class="bar__mark" href="#top" aria-label="Arnav Sharma, top of page">A12N4V</a>
     <nav class="bar__nav" aria-label="Sections">
-      <a href="#origins"><i>II</i> Origins</a>
-      <a href="#minds"><i>III</i> Inspirations</a>
-      <a href="#opera"><i>IV</i> Opera</a>
-      <a href="#post"><i>V</i> Post-AI</a>
+      <a href="#about"><i>II</i> About</a>
+      <a href="#homonin"><i>III</i> Work</a>
+      <a href="#post"><i>IV</i> Post-AI</a>
+      <a href="#articles"><i>V</i> Articles</a>
       <a href="#contact"><i>VI</i> Contact</a>
     </nav>
     <button class="bar__menu" type="button" aria-expanded="false" aria-controls="index">Index</button>
@@ -35,11 +36,12 @@
   <nav id="index" class="index" aria-label="Sections" hidden>
     <ol>
       <li><a href="#top"><i>I</i>Arnav Sharma</a></li>
-      <li><a href="#origins"><i>II</i>Origins</a></li>
-      <li><a href="#minds"><i>III</i>Inspirations</a></li>
-      <li><a href="#opera"><i>IV</i>Opera</a></li>
-      <li><a href="#post"><i>V</i>Post-AI</a></li>
+      <li><a href="#about"><i>II</i>About</a></li>
+      <li><a href="#homonin"><i>III</i>Work</a></li>
+      <li><a href="#post"><i>IV</i>Post-AI</a></li>
+      <li><a href="#articles"><i>V</i>Articles</a></li>
       <li><a href="#contact"><i>VI</i>Contact</a></li>
+      <li><button class="map__open" type="button" aria-haspopup="dialog"><i>VII</i>Map</button></li>
     </ol>
   </nav>
 
@@ -52,7 +54,10 @@
       </figure>
       <div class="hero__foot">
         <p class="eyebrow">I &nbsp;·&nbsp; UC Irvine &nbsp;·&nbsp; MMXXVI</p>
-        <p class="lede"><em>The body, computed.</em></p>
+        <div class="hero__say">
+          <p class="lede"><em>The body, computed.</em></p>
+          <p class="hero__what">I'm a UC Irvine student building software for medicine and biology, including Homonin, an open-source interface for medical data.</p>
+        </div>
         <p class="hero__links">
           <a class="btn" href="https://homonin.com">homonin.com</a>
           <a class="btn btn--ghost" href="https://x.com/neurarnav">@neurarnav</a>
@@ -61,259 +66,206 @@
       </div>
     </section>
 
-    <!-- II. ORIGINS: three sketches, drawn in as you scroll ---------------- -->
-    <section id="origins" class="origins" aria-labelledby="origins-h">
-      <div class="origins__stage">
-        <div class="origins__plates">
-          <img class="is-on" src="assets/img/origins/delhi.jpg" width="1536" height="1024" alt="Pencil sketch of India Gate in Delhi, in mist, with people walking down a wet avenue lined with trees and lamps." />
-          <img src="assets/img/origins/irvine.jpg" width="1536" height="1024" loading="lazy" alt="Pencil sketch of a glass campus building in Irvine, with palm trees and hills behind." />
-          <img src="assets/img/origins/sf.jpg" width="1536" height="1024" loading="lazy" alt="Pencil sketch of the Golden Gate Bridge in fog, with the San Francisco skyline behind and a sailboat on the bay." />
-        </div>
-        <canvas class="origins__cv" aria-hidden="true"></canvas>
-        <header class="origins__head">
-          <p class="num">II &nbsp;·&nbsp; Origins</p>
-          <h2 id="origins-h" class="origins__h">Delhi, Irvine, San Francisco</h2>
-        </header>
-        <ol class="origins__route">
-          <li class="is-on"><span class="city__name">Delhi</span><span class="city__at">28.61° N &nbsp;77.21° E</span></li>
-          <li><span class="city__name">Irvine</span><span class="city__at">33.64° N &nbsp;117.84° W</span></li>
-          <li><span class="city__name">San Francisco</span><span class="city__at">37.77° N &nbsp;122.42° W</span></li>
-        </ol>
+    <!-- II, III. THE RIDE: one pinned screen, two screens of scroll, four stations.
+         Each pairs something I build with someone it stands on. ----------------- -->
+    <section class="ride" aria-label="The line: control, form, signs, memory">
+      <span id="about" class="stop" style="--i:0"></span><span id="homonin" class="stop" style="--i:1"></span><span id="sema" class="stop" style="--i:2"></span><span id="kula" class="stop" style="--i:3"></span>
+      <div class="ride__stage">
+        <canvas class="ride__art" aria-hidden="true"></canvas>
+
+        <article class="stn stn--control is-on" aria-labelledby="map-1">
+          <div class="stn__txt">
+            <p class="sign"><b>1</b> Control<span>You are here</span></p>
+            <h2 id="map-1" class="stn__say">I work where medicine meets computation.</h2>
+            <p>I treat medicine as a control problem, and models as signs. The line runs towards biodigital twins and medical AI.</p>
+            <div class="who">
+              <p class="who__n"><b>Norbert Wiener</b> <span class="mono">1894 – 1964</span></p>
+              <p class="who__q">“We are not stuff that abides, but patterns that perpetuate themselves.”</p>
+              <p class="mono who__src">The Human Use of Human Beings, 1954</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stn deha" aria-labelledby="deha-h">
+          <h2 id="deha-h" class="word">Homonin</h2>
+          <div class="stn__vis">
+            <div class="slot"><img src="assets/img/posters/deha.webp" width="912" height="1600" loading="lazy" alt="A marble figure in heavy drapery and a carved crown, one palm raised." /></div>
+            <canvas class="layer" aria-hidden="true"></canvas>
+          </div>
+          <div class="stn__txt">
+            <p class="sign"><b>2</b> Form<span>Control needs a body</span></p>
+            <p>An open-source interface for medical data. Scans, signals, genomes, labs and notes are processed in one place and linked on a single atlas of the body.</p>
+            <p class="acts"><a class="btn" href="https://homonin.com">homonin.com <span aria-hidden="true">↗</span></a> <button class="btn btn--line deha__all" type="button" aria-pressed="false">See inside</button></p>
+            <div class="who">
+              <p class="who__n"><b>Alan Turing</b> <span class="mono">1912 – 1954</span></p>
+              <p class="who__q">Two chemicals, reacting and diffusing, are enough to break symmetry into spots and stripes.</p>
+              <p class="mono who__src">The Chemical Basis of Morphogenesis, 1952</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stn sema" aria-labelledby="sema-h">
+          <h2 id="sema-h" class="word">Sema</h2>
+          <div class="stn__vis">
+            <canvas class="layer sema__lines" aria-hidden="true"></canvas>
+            <div class="slot"><canvas class="sema__head" role="img" aria-label="A marble bust printed in halftone, wearing EEG electrodes. Drag to turn it."></canvas></div>
+          </div>
+          <div class="stn__txt">
+            <p class="sign"><b>3</b> Signs<span>A body speaks in signals</span></p>
+            <p>A whole EEG recording on one screen, built on MNE-Python. Every step is recorded, and the session exports as a script that reproduces it.</p>
+            <p class="acts"><a class="btn" href="https://github.com/A12N4V/sema">Sema on GitHub <span aria-hidden="true">↗</span></a> <a class="btn btn--line" href="assets/img/sema.webp">See the screen</a></p>
+            <div class="who">
+              <p class="who__n"><b>Jakob von Uexküll</b> <span class="mono">1864 – 1944</span></p>
+              <p class="who__q">Every organism lives inside its own Umwelt, a world made of the signs it can read.</p>
+              <p class="mono who__src">A Foray into the Worlds of Animals and Humans, 1934</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="stn kula" aria-labelledby="kula-h">
+          <h2 id="kula-h" class="word">Kula</h2>
+          <div class="stn__vis">
+            <div class="slot">
+              <img src="assets/img/posters/kula.webp" width="1920" height="1072" loading="lazy" alt="Woodcut of a temple tower built from circuits and server racks, with scribes at work and a black sun behind it." />
+              <canvas class="layer kula__print" aria-hidden="true"></canvas>
+              <canvas class="layer kula__graph" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <div class="stn__txt">
+            <p class="sign"><b>4</b> Memory<span>Signals need remembering</span></p>
+            <p>Turns a git repository into a knowledge graph, and puts it to work for you and your AI agents. One binary, no server, no account.</p>
+            <p class="acts"><a class="btn" href="https://github.com/A12N4V/kula">Kula on GitHub <span aria-hidden="true">↗</span></a></p>
+            <div class="who">
+              <p class="who__n"><b>Santiago Ramón y Cajal</b> <span class="mono">1852 – 1934</span></p>
+              <p class="who__q">Called pyramidal neurons “the mysterious butterflies of the soul”.</p>
+              <p class="mono who__src">Textura del sistema nervioso, 1899 – 1904</p>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- III. INSPIRATIONS ------------------------------------------------ -->
-    <section id="minds" class="minds" aria-labelledby="minds-h">
-      <header class="head">
-        <p class="num">III &nbsp;·&nbsp; Inspirations</p>
-        <h2 id="minds-h" class="display">The lineage</h2>
-        <p class="lede-2">Cybernetics, semiotics and the mathematics of form: the people this work stands on. Each is drawn as a small machine, and most of the machines recurse.</p>
-      </header>
+    <!-- IV. POST-AI: the tunnel opens onto a clean title, then the page dreams -- -->
+    <section class="post" aria-labelledby="post-h">
+      <span id="post" class="stop"></span>
+      <div class="post__stick">
+        <canvas class="dream" aria-hidden="true"></canvas>
+        <div class="post__txt">
+          <h2 id="post-h" class="display" data-hallucinate>The post-AI era</h2>
+          <p class="post__lede" data-hallucinate>At the perihelion of the singularity, meaning starts to collapse.</p>
+          <p class="post__p" data-hallucinate>Models can now write, see and speak. What they can't do on their own is stay true to the body. Control, form, signs and memory are how I keep that loop closed.</p>
+        </div>
+        <!-- sentences that trade words with each other as the dream deepens -->
+        <ul class="drift">
+          <li>The sign lets go of the thing.</li>
+          <li>A copy with no original.</li>
+          <li>The map arrives before the territory.</li>
+          <li>Every sign points to another sign.</li>
+          <li>A body without organs, a voice without a mouth.</li>
+          <li>Who speaks when the model says I?</li>
+        </ul>
+        <p class="drift__src">After Deleuze and Guattari, Baudrillard, Peirce</p>
+      </div>
+    </section>
 
-      <div class="group">
-        <p class="group__no">i</p>
-        <h3 class="group__t">Cybernetics</h3>
+    <!-- the touch: the end of the track, from Homonin ------------------------ -->
+    <section class="touch" aria-label="What AI does to my work">
+      <div class="touch__stick">
+        <img src="assets/img/touch/1.webp" width="1600" height="893" loading="lazy" alt="A painted arm reaches out and touches a glowing phone; from the fingertip, the vessels inside the arm light up." />
+        <canvas class="layer" aria-hidden="true"></canvas>
+        <p class="touch__t"><span class="touch__a">AI erodes my work.</span> <span class="touch__b">It opens the work I couldn’t reach.</span></p>
       </div>
-      <div class="minds__grid">
-        <article class="mind" data-emb="beer">
-          <canvas class="mind__art" role="img" aria-label="The Viable System Model, zooming forever into one of its operations, which is itself a viable system"></canvas>
-          <div class="mind__body"><p class="mind__meta">1926 – 2002</p><h4 class="mind__n">Stafford Beer</h4><p class="mind__q">“The purpose of a system is what it does.”</p><p class="mind__w">Brain of the Firm, 1972</p></div>
-        </article>
-        <article class="mind" data-emb="wiener">
-          <canvas class="mind__art" role="img" aria-label="A feedback loop, with a signal circling it and the damped response it produces"></canvas>
-          <div class="mind__body"><p class="mind__meta">1894 – 1964</p><h4 class="mind__n">Norbert Wiener</h4><p class="mind__q">“We are not stuff that abides, but patterns that perpetuate themselves.”</p><p class="mind__w">Cybernetics, 1948</p></div>
-        </article>
-        <article class="mind" data-emb="ashby">
-          <canvas class="mind__art" role="img" aria-label="Ashby's homeostat: four coupled units whose needles search for a stable state"></canvas>
-          <div class="mind__body"><p class="mind__meta">1903 – 1972</p><h4 class="mind__n">W. Ross Ashby</h4><p class="mind__q">“Only variety can destroy variety.”</p><p class="mind__w">An Introduction to Cybernetics, 1956</p></div>
-        </article>
-        <article class="mind" data-emb="foerster">
-          <canvas class="mind__art" role="img" aria-label="Squares nested inside squares, turning toward a fixed point: an eigenform"></canvas>
-          <div class="mind__body"><p class="mind__meta">1911 – 2002</p><h4 class="mind__n">Heinz von Foerster</h4><p class="mind__q">“Act always so as to increase the number of choices.”</p><p class="mind__w">Observing Systems, 1981</p></div>
-        </article>
-      </div>
+    </section>
 
-      <div class="group">
-        <p class="group__no">ii</p>
-        <h3 class="group__t">Semiotics</h3>
-      </div>
-      <div class="minds__grid">
-        <article class="mind" data-emb="peirce">
-          <canvas class="mind__art" role="img" aria-label="Peirce's triad of sign, object and interpretant, where each interpretant becomes the next sign, without end"></canvas>
-          <div class="mind__body"><p class="mind__meta">1839 – 1914</p><h4 class="mind__n">Charles S. Peirce</h4><p class="mind__q">“We think only in signs.”</p><p class="mind__w">Collected Papers, 1931 – 58</p></div>
-        </article>
-        <article class="mind" data-emb="saussure">
-          <canvas class="mind__art" role="img" aria-label="Saussure's sign: the concept of a tree above the bar, the word arbor below"></canvas>
-          <div class="mind__body"><p class="mind__meta">1857 – 1913</p><h4 class="mind__n">Ferdinand de Saussure</h4><p class="mind__q">“In language there are only differences.”</p><p class="mind__w">Course in General Linguistics, 1916</p></div>
-        </article>
-        <article class="mind" data-emb="uexkull">
-          <canvas class="mind__art" role="img" aria-label="Uexküll's functional circle: perception runs from the object to the subject, action runs back"></canvas>
-          <div class="mind__body"><p class="mind__meta">1864 – 1944</p><h4 class="mind__n">Jakob von Uexküll</h4><p class="mind__q">Every organism lives inside its own Umwelt, a world made of the signs it can read.</p><p class="mind__w">A Foray into the Worlds of Animals and Humans, 1934</p></div>
-        </article>
-        <article class="mind" data-emb="eco">
-          <canvas class="mind__art" role="img" aria-label="A labyrinth carving itself, then solving itself"></canvas>
-          <div class="mind__body"><p class="mind__meta">1932 – 2016</p><h4 class="mind__n">Umberto Eco</h4><p class="mind__q">“Semiotics is in principle the discipline studying everything which can be used in order to lie.”</p><p class="mind__w">A Theory of Semiotics, 1976</p></div>
-        </article>
-      </div>
+    <div class="retro" data-retro="blinds" data-from="#000000" data-to="#ebe6dc" aria-hidden="true"><canvas></canvas></div>
 
-      <div class="group">
-        <p class="group__no">iii</p>
-        <h3 class="group__t">Form &amp; computation</h3>
+    <!-- V. ARTICLES: filled in by build.mjs from articles/*.md --------------- -->
+    <section id="articles" class="desk" aria-labelledby="articles-h">
+      <!-- articles:start -->
+      <div class="win">
+        <div class="win__bar"><h2 id="articles-h">Articles</h2></div>
+        <p class="win__none">Nothing published yet.</p>
+        <p class="win__foot">0 items</p>
       </div>
-      <div class="minds__grid">
-        <article class="mind" data-emb="turing">
-          <canvas class="mind__art" role="img" aria-label="A reaction-diffusion system growing spots that divide"></canvas>
-          <div class="mind__body"><p class="mind__meta">1912 – 1954</p><h4 class="mind__n">Alan Turing</h4><p class="mind__q">Two chemicals, reacting and diffusing, are enough to break symmetry into spots and stripes.</p><p class="mind__w">The Chemical Basis of Morphogenesis, 1952</p></div>
-        </article>
-        <article class="mind" data-emb="neumann">
-          <canvas class="mind__art" role="img" aria-label="A one-dimensional cellular automaton drawing Sierpinski triangles"></canvas>
-          <div class="mind__body"><p class="mind__meta">1903 – 1957</p><h4 class="mind__n">John von Neumann</h4><p class="mind__q">A machine that carries its own description can build a copy of itself.</p><p class="mind__w">Theory of Self-Reproducing Automata, 1966</p></div>
-        </article>
-        <article class="mind" data-emb="darcy">
-          <canvas class="mind__art" role="img" aria-label="A nautilus shell's chambers growing along a logarithmic spiral, zooming without end"></canvas>
-          <div class="mind__body"><p class="mind__meta">1860 – 1948</p><h4 class="mind__n">D'Arcy Thompson</h4><p class="mind__q">The form of an object is “a diagram of forces”.</p><p class="mind__w">On Growth and Form, 1917</p></div>
-        </article>
-        <article class="mind" data-emb="cajal">
-          <canvas class="mind__art" role="img" aria-label="A pyramidal neuron growing its dendrites by recursive branching"></canvas>
-          <div class="mind__body"><p class="mind__meta">1852 – 1934</p><h4 class="mind__n">Santiago Ramón y Cajal</h4><p class="mind__q">Called pyramidal neurons “the mysterious butterflies of the soul”.</p><p class="mind__w">Textura del sistema nervioso, 1899 – 1904</p></div>
-        </article>
-      </div>
+      <!-- articles:end -->
+    </section>
 
-      <p class="shelf"><span>Also on the shelf</span> Gregory Bateson · Humberto Maturana &amp; Francisco Varela · Gordon Pask · Warren McCulloch &amp; Walter Pitts · Claude Shannon · Thomas Sebeok · Roland Barthes · Douglas Hofstadter</p>
+    <!-- VI. CONTACT: Hermes, from Semaphora ---------------------------------- -->
+    <section id="contact" class="herm" aria-labelledby="contact-h">
+      <canvas class="herm__signal" aria-hidden="true"></canvas>
+      <h2 id="contact-h" class="herm__t"><span>Write</span> <span>to me</span></h2>
+      <div class="slot"><img src="assets/img/posters/hermes.webp" width="1100" height="821" loading="lazy" alt="Engraved marble bust of Hermes in profile, wearing his winged hat." /></div>
+      <canvas class="layer" aria-hidden="true"></canvas>
+      <div class="herm__foot">
+        <a class="mail" href="mailto:aaarnavsssharma@gmail.com">aaarnavsssharma@gmail.com</a>
+        <p class="acts"><a class="btn btn--ghost" href="https://x.com/neurarnav">@neurarnav</a> <a class="btn btn--ghost" href="https://github.com/A12N4V">GitHub</a></p>
+      </div>
     </section>
 
     <div class="fade" data-from="#ebe6dc" data-to="#000000" aria-hidden="true"><canvas></canvas></div>
-
-    <!-- IV. OPERA: the theme inverts --------------------------------------- -->
-    <section id="opera" class="opera" aria-labelledby="opera-h">
-      <header class="head">
-        <p class="num">IV &nbsp;·&nbsp; Opera</p>
-        <h2 id="opera-h" class="display">The work</h2>
-        <p class="lede-2">From the first questions in Delhi, to language models wired into everyday tools, to instruments for living systems, to Homonin.</p>
-      </header>
-
-      <div class="era">
-        <p class="era__no">I</p>
-        <div><h3 class="era__t">The questions</h3><p class="era__d">It started in Delhi with biology, mathematics and code, and one question: can a body be written down precisely enough to compute?</p></div>
-      </div>
-
-      <div class="era">
-        <p class="era__no">II</p>
-        <div><h3 class="era__t">Integrations</h3><p class="era__d">Language models, wired into the tools people already live in.</p></div>
-      </div>
-      <div class="cards">
-        <article class="card" data-art="assets/art/great-wave.jpg" data-ink="#8fc3e0" data-crop="0.02 0 0.7 1">
-          <canvas class="card__art" role="img" aria-label="Hokusai, The Great Wave off Kanagawa, around 1831, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>Mail</span></p>
-            <h4 class="card__t">Semaphora</h4>
-            <p class="card__d">A mailing site with a model in the loop: mail written, sorted and answered alongside a language model.</p>
-            <p class="card__fmt">Mail · Language models</p>
-          </div>
-        </article>
-        <article class="card" data-art="assets/art/composition-vii.jpg" data-ink="#d9c77a">
-          <canvas class="card__art" role="img" aria-label="Kandinsky, Composition VII, 1913, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>Version control</span></p>
-            <h4 class="card__t">Kula</h4>
-            <p class="card__d">A replacement for git that keeps model context with the code, so every repository can hand a model what it needs to work on it.</p>
-            <p class="card__fmt">Version control · Model context</p>
-          </div>
-        </article>
-      </div>
-
-      <div class="era">
-        <p class="era__no">III</p>
-        <div><h3 class="era__t">Works</h3><p class="era__d">Instruments for reading living systems: the brain, the heart, an ecosystem, and the literature about all of them.</p></div>
-      </div>
-      <div class="cards">
-        <article class="card card--mod" data-emb="sema" data-ink="#b99be0">
-          <canvas class="card__art" role="img" aria-label="Eight channels of EEG scrolling past, with a spectrogram below; now and then an event crosses every channel"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>Neurology</span></p>
-            <h4 class="card__t"><a class="card__go" href="https://a12n4v.github.io/sema/">Sema</a></h4>
-            <p class="card__d">EEG analysis: rhythms, spectra and events across channels, read as signs of what the brain is doing.</p>
-            <p class="card__fmt">EDF · BIDS · NWB</p>
-          </div>
-        </article>
-        <article class="card card--mod" data-emb="cardiacity" data-ink="#e0655a" data-acc="#e8e2d9">
-          <canvas class="card__art" role="img" aria-label="A live ECG trace sweeping across a monitor, with each R peak marked and the beat-to-beat intervals plotted below"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>Cardiology</span></p>
-            <h4 class="card__t">Cardiacity</h4>
-            <p class="card__d">The heart as a signal. ECG in; rhythm, intervals and variability out, each tied back to the beat it came from.</p>
-            <p class="card__fmt">WFDB · EDF · HL7 aECG</p>
-          </div>
-        </article>
-        <article class="card card--mod" data-emb="pranoma" data-ink="#8fd0b0">
-          <canvas class="card__art" role="img" aria-label="A food web in trophic levels; the most critical organism is marked, removed, and its dependents fade"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>Ecology</span></p>
-            <h4 class="card__t">Pranoma</h4>
-            <p class="card__d">Rates how critical an organism is to its ecosystem, by how many relations it holds and how much each of them matters.</p>
-            <p class="card__fmt">Darwin Core · GBIF · GraphML</p>
-          </div>
-        </article>
-        <article class="card" data-art="assets/art/the-scream.jpg" data-ink="#e8a3b8" data-crop="0 0.12 1 0.62">
-          <canvas class="card__art" role="img" aria-label="Munch, The Scream, 1893, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>From Homonin</span><span>Literature</span></p>
-            <h4 class="card__t">Discover</h4>
-            <p class="card__d">Medical news, synthesised: each story is written from many sources at once, and shows how many it drew on.</p>
-            <p class="card__fmt">Specialty feeds · Source counts</p>
-          </div>
-        </article>
-        <article class="card" data-art="assets/art/composition-xiii.jpg" data-ink="#f97f3a" data-invert>
-          <canvas class="card__art" role="img" aria-label="Theo van Doesburg, Composition XIII, 1918, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>From Homonin</span><span>Reference</span></p>
-            <h4 class="card__t">Database</h4>
-            <p class="card__d">A technical reference browser for the proteome, the genome and drugs, built to be read like data rather than pages.</p>
-            <p class="card__fmt">Proteome · Genome · Drugs</p>
-          </div>
-        </article>
-        <article class="card" data-art="assets/art/woman-with-a-hat.jpg" data-ink="#9fd08a" data-crop="0 0.02 1 0.7">
-          <canvas class="card__art" role="img" aria-label="Matisse, Woman with a Hat, 1905, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span>From Homonin</span><span>Research</span></p>
-            <h4 class="card__t">Notes</h4>
-            <p class="card__d">A block-based research workspace where notes become a knowledge graph, co-edited with a local medical model.</p>
-            <p class="card__fmt">Knowledge graph · MedGemma</p>
-          </div>
-        </article>
-      </div>
-
-      <div class="era">
-        <p class="era__no">IV</p>
-        <div><h3 class="era__t">Now</h3><p class="era__d">Everything above, in one place.</p></div>
-      </div>
-      <div class="cards">
-        <article class="card card--wide" data-art="assets/art/starry-night.jpg" data-ink="#e8e2d9">
-          <canvas class="card__art" role="img" aria-label="Van Gogh, The Starry Night, 1889, dithered"></canvas>
-          <div class="card__body">
-            <p class="card__meta"><span class="status status--live">Live</span><span>Workspace</span></p>
-            <h4 class="card__t">Homonin</h4>
-            <p class="card__d">A cyber-medical research workspace: the medical literature, structured reference data and a knowledge graph in one surface, with a local model reasoning over all of it.</p>
-            <p class="card__fmt">Discover · Database · Notes</p>
-            <p><a class="btn btn--light" href="https://homonin.com">homonin.com <span aria-hidden="true">↗</span></a></p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- V. POST-AI: a clean title, then the site dissolves into the dream ---- -->
-    <section id="post" class="post" aria-labelledby="post-h">
-      <div class="post__stick">
-        <p class="num">V &nbsp;·&nbsp; Post-AI</p>
-        <h2 id="post-h" class="display" data-hallucinate>The post-AI era</h2>
-        <p class="post__p" data-hallucinate>Models can now write, see and speak. What they can't do on their own is stay true to the body. The work above is built to keep that loop closed.</p>
-      </div>
-    </section>
-
-    <div class="fade fade--wake" data-from="#000000" data-to="#ebe6dc" aria-hidden="true"><canvas></canvas></div>
-
-    <!-- VI. CONTACT: awake -------------------------------------------------- -->
-    <section id="contact" class="contact" aria-labelledby="contact-h">
-      <div class="contact__in">
-      <p class="num">VI &nbsp;·&nbsp; Contact</p>
-      <h2 id="contact-h" class="display">Write to me</h2>
-      <a class="mail" href="mailto:aaarnavsssharma@gmail.com">aaarnavsssharma@gmail.com</a>
-      <ul class="links">
-        <li><a href="https://x.com/neurarnav"><span>X</span>@neurarnav</a></li>
-        <li><a href="https://github.com/A12N4V"><span>GitHub</span>A12N4V</a></li>
-        <li><a href="https://homonin.com"><span>Homonin</span>homonin.com</a></li>
-      </ul>
-      </div>
-    </section>
-    <div class="fade fade--foot" data-from="#ebe6dc" data-to="#000000" aria-hidden="true"><canvas></canvas></div>
   </main>
 
   <footer class="foot">
     <p class="foot__motto">Corpvs · Signvm · Machina</p>
-    <p class="foot__meta">© MMXXVI Arnav Sharma · Paintings by Van Gogh, Munch, Hokusai, Kandinsky, Matisse and Van Doesburg, in the public domain · Dream frames from Google's DeepDream notebook (2015, Apache 2.0)</p>
+    <p class="foot__meta">© MMXXVI Arnav Sharma · Statue, bust and woodcut made with generative models</p>
   </footer>
 
-  <canvas class="dream" aria-hidden="true"></canvas>
+  <!-- the line itself, along the bottom of every screen below the opening -->
+  <nav class="line" aria-label="Stations">
+    <ol class="line__st">
+      <li><a href="#about">Control</a></li>
+      <li><a href="#homonin">Form</a></li>
+      <li><a href="#sema">Signs</a></li>
+      <li><a href="#kula">Memory</a></li>
+      <li><a href="#post">Post-AI</a></li>
+      <li><a href="#articles">Articles</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ol>
+    <button class="line__map map__open" type="button" aria-haspopup="dialog">Map</button>
+  </nav>
+
+  <dialog class="map" aria-labelledby="map-h">
+    <button class="btn map__x" type="button">Close</button>
+      <header class="map__head">
+        <div>
+          <h2 id="map-h">The whole network</h2>
+          <p>Every line so far, and where I am building them next.</p>
+        </div>
+        <div class="map__key" role="group" aria-label="Highlight a line">
+          <button type="button" data-line="M" aria-pressed="false"><i class="px px--M" aria-hidden="true"></i>Medicine</button>
+          <button type="button" data-line="C" aria-pressed="false"><i class="px px--C" aria-hidden="true"></i>Computation</button>
+          <button type="button" data-line="L" aria-pressed="false"><i class="px px--L" aria-hidden="true"></i>Cybernetics loop</button>
+        </div>
+      </header>
+      <div class="map__fit">
+        <div class="map__box">
+          <svg class="map__svg map__svg--wide" viewBox="0 0 1200 620" aria-hidden="true">
+            <g data-ln="L"><path class="track" d="M400,300 V120 L460,60 H820 L880,120 V480 L820,540 H460 L400,480 Z" /></g>
+            <g data-ln="M"><path class="track" d="M80,120 H210 L380,290 H420 L540,170 H740 L860,290 H880" /><path class="track track--next" d="M880,290 H900 L1020,170 H1120" /></g>
+            <g data-ln="C"><path class="track" d="M60,480 H210 L380,310 H420 L540,430 H740 L860,310 H880" /><path class="track track--next" d="M880,310 H900 L1020,430 H1120" /></g>
+          </svg>
+          <svg class="map__svg map__svg--tall" viewBox="0 0 112 968" aria-hidden="true">
+            <g data-ln="L"><path class="track" d="M80,286 V726 L92,738 L104,726 V286 L92,274 Z" /></g>
+            <g data-ln="M"><path class="track" d="M20,22 V726" /><path class="track track--next" d="M20,726 V814" /></g>
+            <g data-ln="C"><path class="track" d="M50,110 V726" /><path class="track track--next" d="M50,726 V902" /></g>
+          </svg>
+          <ol class="map__st">
+            <li data-st="biology" data-on="M" class="st st--below on-M" style="--x:80;--y:120;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Biology</h3><p>One of three places it started.</p></div></li>
+            <li data-st="maths" data-on="C" class="st st--below on-C" style="--x:60;--y:480;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Mathematics</h3><p>The second.</p></div></li>
+            <li data-st="code" data-on="C" class="st st--below on-C" style="--x:200;--y:480;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Code</h3><p>The third.</p></div></li>
+            <li data-st="irvine" data-on="M C L" class="st st--left on-M on-C on-L st--x" style="--x:400;--y:300;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">You are here</span><h3>UC Irvine</h3><p>Undergraduate.</p></div></li>
+            <li data-st="feedback" data-on="L" class="st st--above st--wide on-L" style="--x:640;--y:60;--c:80px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Feedback</h3><p>Treating medicine as a control problem.</p></div></li>
+            <li data-st="sema" data-on="M" class="st st--above st--wide on-M" style="--x:640;--y:170;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#sema">Sema</a></h3><p>Signals: a whole EEG recording on one screen.</p></div></li>
+            <li data-st="kula" data-on="C" class="st st--below st--wide on-C" style="--x:640;--y:430;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#kula">Kula</a></h3><p>Memory: a git repository as a knowledge graph.</p></div></li>
+            <li data-st="signs" data-on="L" class="st st--below st--wide on-L" style="--x:640;--y:540;--c:80px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Signs</h3><p>Treating models as signs.</p></div></li>
+            <li data-st="homonin" data-on="M C L" class="st st--right on-M on-C on-L st--x" style="--x:880;--y:300;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#homonin">Homonin</a></h3><p>An open-source interface for medical data. Every line stops here.</p></div></li>
+            <li data-st="twins" data-on="M" class="st st--above on-M" style="--x:1120;--y:170;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">Under construction</span><h3>Biodigital twins</h3><p>Where the Medicine line is headed.</p></div></li>
+            <li data-st="ai" data-on="C" class="st st--below on-C" style="--x:1120;--y:430;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">Under construction</span><h3>Medical AI</h3><p>Where the Computation line is headed.</p></div></li>
+          </ol>
+        </div>
+      </div>
+  </dialog>
+
   <script src="main.js" defer></script>
 </body>
 </html>

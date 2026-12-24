@@ -1,36 +1,33 @@
 # a12n4v.github.io
 
-Arnav Sharma's site: biodigital twins, medical AI, cybernetics, and [Homonin](https://homonin.com). Live at https://a12n4v.github.io.
+Arnav Sharma's site: who I am and what I'm building towards. Live at https://a12n4v.github.io.
 
-A single static page with no build step: `index.html`, `style.css`, `main.js`.
+A static page: `index.html`, `style.css`, `main.js`. Only articles have a build step.
 
-1. **I. Hero, on beige.** The name set around the persona. This is the only masked image on the page.
-2. **II. Origins.** Delhi, then Irvine, then San Francisco. A pinned stage where each pencil sketch is drawn in by a WebGL shader as you scroll: dark strokes first, then shading, along a flowing front with hatching ahead of it and a dithered edge. Delhi also draws itself in over about four seconds when the section arrives.
-3. **III. Inspirations.** Twelve thinkers in cybernetics, semiotics and form. Each is drawn as a small generative machine, dithered live in ink on paper. Most of them recurse, for example Beer's viable system inside a viable system, Peirce's interpretant becoming the next sign, and a Sierpinski automaton for von Neumann.
-4. **IV. Opera, inverted to black.** Four eras, with Homonin last:
-   - **I. The questions:** text only.
-   - **II. Integrations:** Semaphora (mail) and Kula (version control with model context).
-   - **III. Works:**
-     - Sema (EEG), Cardiacity (ECG) and Pranoma (organism criticality in a food web), each drawn live in its card's ink.
-     - Homonin's Discover, Database and Notes.
-   - **IV. Now:** Homonin.
+1. **Opening, on beige.** The name set around the persona.
+2. **The ride.** One pinned stage, two screens of scroll, four stations: Control, Form (Homonin), Signs (Sema), Memory (Kula). Each is paired with one thinker: Wiener, Turing, Uexküll, Cajal.
+3. **Post-AI.** The track runs into a dream; words swap and meaning comes apart. It ends with the touch: a hand reaches a phone and the body lights up from the fingertip.
+4. **Articles.** A list that fills itself from `articles/`.
+5. **Contact.** Hermes, from Semaphora, in black, white and beige.
 
-   The other cards use public-domain paintings, dithered with an 8×8 Bayer matrix. The dither develops in when a card first scrolls into view.
-5. **V. Post-AI.** The title, "The post-AI era", holds clean for a moment. Then the viewport dissolves in blocks into Google's 2015 DeepDream frames, which are zoomed and cross-faded with the scroll and posterised through the same dither. The text hallucinates, then the page wakes up.
-6. **VI. Contact.**
+A line of squares along the bottom shows where you are. "Map" opens the whole network.
 
-Bayer-dithered seams join the light and dark sections.
+## Adding an article
 
-On small screens the nav collapses into a full-screen Index. The top bar slides away while you scroll down and returns when you scroll up. The pinned sections are shorter, the numbered headings stack, and tap targets are at least 44px. The machines restart only when their canvas actually changes size, so a phone's collapsing address bar doesn't reset them.
+Copy `articles/_template.md` to a new name, write, then run `node build.mjs`. It makes the page and updates the list on the home page. `look` can be `paper`, `night` or `retro`. `draft: true` keeps an article off the site, but its Markdown is still readable in a public repo once pushed.
 
 ## Assets
 
 | What | File | Source |
 |---|---|---|
-| Origins sketches | `assets/img/origins/{delhi,irvine,sf}.jpg` | Arnav's own, grayscale 1536×1024 |
-| Card paintings | `assets/art/*.jpg` | Van Gogh, Munch, Hokusai, Kandinsky, Matisse and Van Doesburg, all public domain. Grayscale is enough; set `data-art`, `data-ink`, and optionally `data-crop` and `data-invert` on each `.card` |
-| Dream frames | `assets/dream/frames/0-4.jpg` | Google's [DeepDream notebook](https://github.com/google/deepdream) (Apache 2.0): the input sky, the sky dreamt at several layers, and frame 29 of the zoom |
+| Posters | `assets/img/posters/*` | Made with generative models on fal.ai. `bust.bin` is a generated mesh in a compact binary form |
+| The touch | `assets/img/touch/*` | Concept frames for Homonin's Touch sequence |
+| Dream frames | `assets/dream/frames/*` | See `assets/dream/README.md` |
+| Sema screenshot | `assets/img/sema.webp` | `docs/img/signal.png` in the Sema repo |
+| Icon | `assets/img/icon.png` | Cropped from the persona |
 
-Motion honours `prefers-reduced-motion`: each machine shows one still, the sketches appear without animation, and the hallucinated text keeps its original wording for screen readers.
+Not used by the page at the moment: `assets/img/origins/*`, `assets/art/*`.
 
-Type: Italiana, Crimson Pro and JetBrains Mono, self-hosted under the SIL Open Font License (see `assets/fonts/*-OFL.txt`).
+Motion honours `prefers-reduced-motion`. Without WebGL, still pictures stand in; without JavaScript, the page reads as plain sections.
+
+Type: Italiana, Crimson Pro and JetBrains Mono, with Rozha One, Modak and Jaini cut down to the letters used. Changing a Sanskrit word means cutting the font again. All are self-hosted under the SIL Open Font License (see `assets/fonts/*-OFL.txt`).
