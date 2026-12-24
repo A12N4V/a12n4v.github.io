@@ -71,9 +71,9 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
       idx.addEventListener('click', (e) => { if (e.target.closest('a, button')) setOpen(false); }, true);
       addEventListener('keydown', (e) => { if (e.key === 'Escape' && !idx.hidden) setOpen(false); });
     }
-    let lastY = scrollY;
+    let lastY = scrollY; const begun = () => root.classList.toggle('is-scrolled', scrollY > 24); begun();
     addEventListener('scroll', () => {
-      const y = scrollY, d = y - lastY;
+      const y = scrollY, d = y - lastY; begun();
       if (Math.abs(d) > 8) { bar.classList.toggle('bar--away', d > 0 && y > 160 && (!idx || idx.hidden)); lastY = y; }
     }, { passive: true });
     bar.addEventListener('focusin', () => bar.classList.remove('bar--away'));
@@ -729,7 +729,7 @@ void main() {
   // deeper and deeper layers, ending in the zoom's frame 29 (dogs, pagodas).
   (() => {
     const post = document.querySelector('.post'); if (!post) return;
-    const dc = post.querySelector('.dream'), VOCAB = ['dog', 'eye', 'eyes', 'pagoda', 'slug', 'bird', 'fur', 'feather', 'temple', 'iris', 'spiral', 'scales', 'dogslug', 'tower', 'snout', 'eye'], words = [];
+    const dc = post.querySelector('.dream'), txt = post.querySelector('.post__txt'), VOCAB = ['dog', 'eye', 'eyes', 'pagoda', 'slug', 'bird', 'fur', 'feather', 'temple', 'iris', 'spiral', 'scales', 'dogslug', 'tower', 'snout', 'eye'], words = [];
     post.querySelectorAll('[data-hallucinate], .drift li').forEach((el) => {
       const text = el.textContent, sr = document.createElement('span'), vis = document.createElement('span');
       sr.className = 'sr'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
@@ -782,40 +782,39 @@ void main() {
     const kick = runner(post, (t) => {
       if (line.pos < 3.05 && post.getBoundingClientRect().top > -innerHeight * 1.4) return; // still hidden behind the ride
       const vh = innerHeight, room = post.offsetHeight - vh, start = 1.5 * vh, q = clamp((-post.getBoundingClientRect().top - start) / (room - start)); // 0 as the ride ends, 1 as it leaves
-      const wake = 1 - smooth(0.88, 1, q), d = tex.length ? smooth(0.1, 0.5, q) * wake : 0, a = smooth(0.25, 0.65, q) * wake;
-      post.style.setProperty('--dream', a.toFixed(3)); hallucinate(a, t);
-      if (!u) return;
+      const wake = 1 - smooth(0.7, 0.82, q), d = tex.length ? smooth(0.1, 0.5, q) * wake : 0, a = smooth(0.25, 0.65, q) * wake;
+      post.style.setProperty('--dream', a.toFixed(3)); hallucinate(a, t); line.run = line.pos * 14 + q * 40 + (reduced ? 0 : t * 0.5);
+      txt.style.opacity = u ? (1 - smooth(0.93, 1, q)).toFixed(2) : ''; if (!u) return;
       const cell = innerWidth < 600 ? 1.5 : 2.5, w = Math.round(dc.clientWidth / cell), h = Math.round(dc.clientHeight / cell); if (dc.width !== w || dc.height !== h) { dc.width = w; dc.height = h; gl.viewport(0, 0, w, h); }
       if (tex.length) {
         const fq = clamp((q - 0.1) / 0.8) * 4, i = Math.min(3, Math.floor(fq)), x = fq - i;
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[i + 1]);
         gl.uniform1f(u.u_x, smooth(0.45, 1, x)); gl.uniform1f(u.u_z0, 1 + 0.45 * x); gl.uniform1f(u.u_z1, 1 + 0.1 * x);
       }
-      gl.uniform2f(u.u_res, w, h); gl.uniform1f(u.u_t, reduced ? 0 : t); gl.uniform1f(u.u_vx, innerWidth <= 900 ? 0.5 : 0.74); gl.uniform1f(u.u_z, q * 5); gl.uniform1f(u.u_a, a); gl.uniform1f(u.u_d, reduced ? d * 0.6 : d); gl.uniform1f(u.u_run, line.pos * 14 + q * 40 + (reduced ? 0 : t * 0.5));
+      gl.uniform2f(u.u_res, w, h); gl.uniform1f(u.u_t, reduced ? 0 : t); gl.uniform1f(u.u_vx, innerWidth <= 900 ? 0.5 : 0.74); gl.uniform1f(u.u_z, q * 5); gl.uniform1f(u.u_a, a); gl.uniform1f(u.u_d, reduced ? d * 0.6 : d); gl.uniform1f(u.u_run, line.run);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });
     if (reduced) addEventListener('scroll', kick, { passive: true });
   })();
 
   // ---- 5e. the touch: a finger, a phone, and the body answering --------------------
-  // Four registered frames from Homonin's Touch sequence. The arm reaches out of the
+  // The camera backs out of the dream's track and finds it playing on a phone. Four
+  // registered frames from Homonin's Touch sequence follow: the arm reaches out of the
   // dark in dither; contact lights the phone; vessels, nerves, then muscle and bone
   // run back down the arm from the fingertip; and it all goes to dust before Articles.
   (() => {
     const sec = document.querySelector('.touch'); if (!sec) return;
-    const cv = sec.querySelector('.layer'), split = (el) => {
-      const text = el.textContent, sr = document.createElement('span'), vis = document.createElement('span'), out = [];
-      sr.className = 'sr'; sr.textContent = text; vis.setAttribute('aria-hidden', 'true');
-      text.split(' ').forEach((w, i) => { if (i) vis.append(' '); const box = document.createElement('span'); box.className = 'tw'; [...w].forEach((c) => { const s = document.createElement('span'); s.textContent = c; box.append(s); out.push(s); }); vis.append(box); });
-      el.textContent = ''; el.append(sr, vis); return out;
-    };
-    const lose = split(sec.querySelector('.touch__a')), gain = split(sec.querySelector('.touch__b'));
+    const cv = sec.querySelector('.layer');
     const FRAG = `precision highp float;
-uniform vec2 u_res, u_c; uniform float u_t, u_q, u_w; uniform sampler2D u_f0, u_f1, u_f2, u_f3;
+uniform vec2 u_res, u_c; uniform float u_t, u_q, u_s, u_turn, u_unit, u_run, u_e, u_all; uniform sampler2D u_f0, u_f1, u_f2, u_f3, u_f4;
 ${GLSL_LIB}
 float sm(float a, float b, float x) { return smoothstep(a, b, x); }
 void main() {
-  vec2 fc = gl_FragCoord.xy, s = vec2(fc.x, u_res.y - fc.y), uv = u_c + (s - 0.5 * u_res) / vec2(u_w, u_w / 1.792);
+  vec2 fc = gl_FragCoord.xy, s = (vec2(fc.x, u_res.y - fc.y) - 0.5 * u_res) * u_s;
+  vec2 px = u_c + vec2(s.x * cos(u_turn) + s.y * sin(u_turn), -s.x * sin(u_turn) + s.y * cos(u_turn)), uv = (px + vec2(1045.0, 315.0)) / vec2(1600.0, 893.0);
+  // o: the same point in the phone's upright pixels; sd: distance to its lit screen
+  vec2 o = vec2(px.x * 0.88295 - px.y * 0.46947, px.x * 0.46947 + px.y * 0.88295), bx = abs(o - vec2(38.5, 11.7)) - vec2(52.0, 112.7) + 14.0;
+  float sd = length(max(bx, 0.0)) + min(max(bx.x, bx.y), 0.0) - 14.0; vec2 nt = abs(o - vec2(40.0, -101.0)) - vec2(29.0, 9.0); sd = max(sd, -max(nt.x, nt.y));
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   vec2 d = (uv - vec2(0.655, 0.375)) * vec2(1.792, 1.0); float b = b8(fc), r = length(d) + (fbm(uv * 9.0) - 0.5) * 0.16;
   float hit = sm(0.19, 0.24, u_q), ring = 0.0;
@@ -836,6 +835,21 @@ void main() {
   float seen = colour >= 1.0 ? 1.0 : step(h(floor(fc / 3.0)), colour);
   vec3 bone = vec3(0.91, 0.886, 0.85) * ink * max(reach, hit);
   col = mix(bone, floor(col * 6.0 + b) / 6.0, seen);
+  // the screen: the track goes on playing, and turns to light when it is touched
+  float body = 1.0 - max(reach, hit); col = mix(col, vec3(0.91, 0.886, 0.85) * step(b + 0.02, sd < 9.0 ? 0.34 : 0.5 * exp(-(sd - 9.0) / 34.0)), body * step(0.0, sd));
+  if (sd < 0.0) {
+    vec2 g = vec2(o.x - 38.5, 5.0 - o.y) / u_unit; float lit = step(length((o - vec2(20.0, 30.0)) / 170.0) + (b - 0.5) * 0.3, hit * 1.6 - 0.3), ink = 0.0;
+    vec3 sky = floor(texture2D(u_f4, vec2(0.5) + (o - vec2(38.5, 11.7)) / vec2(400.0, 226.0) * (0.9 - 0.2 * sin(u_t * 0.1))).rgb * 4.0 + b) / 4.0 * sm(0.15, 0.8, u_e);
+    if (g.y < -0.004) {
+      float z = 0.53 / -g.y, x = g.x * z / 0.24, rail = 1.0 - step(0.1, abs(abs(x) - 1.0)), tie = step(abs(x), 1.7) * step(fract((z + u_run) / 0.8), 0.33) * step(z, 18.0);
+      ink = max(rail, tie) * step(b + 0.01, exp(-z * 0.05) * 1.15);
+      sky *= 1.0 - 0.75 * step(abs(x), 2.1);
+    }
+    vec3 scr = mix(mix(sky, vec3(0.91, 0.886, 0.85), ink), mix(vec3(1.0), vec3(0.2, 0.12, 0.08), ink * 0.3), lit);
+    // a player's bar along the bottom
+    float bar = step(abs(o.y - 106.0), 1.3) * step(abs(o.x - 38.5), 38.0) * step(0.3, u_e); scr = mix(scr, o.x < 0.5 + 76.0 * u_all ? vec3(0.94, 0.22, 0.11) : vec3(0.55), bar);
+    float open = max(1.0 - max(reach, hit), sm(0.86, 0.94, lum)); col = mix(col, scr, open);
+  }
   // dust: pixels leave from the phone outward
   float gone = sm(0.84, 0.99, u_q) * 1.5; col *= step(gone, h(floor(fc / 2.0)) * 0.5 + 0.02 + clamp(r, 0.0, 1.0) * 0.98 + step(gone, 0.0001));
   // the picture has no frame
@@ -843,19 +857,24 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
     const gl = cv.getContext('webgl', { antialias: false }); let u = null, ready = false;
-    if (gl) try { u = program(gl, FRAG); [0, 1, 2, 3].forEach((i) => gl.uniform1i(u['u_f' + i], i)); } catch (e) { console.warn('touch', e.message); }
-    const io = near(sec, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([0, 1, 2, 3].map((i) => load(`assets/img/touch/${i}.webp`))).then((ims) => { ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); }); ready = true; sec.classList.add('gl'); kick(); }).catch(() => {}); }, '1200px 0px');
-    let key = '';
-    const kick = runner(sec, (t) => {
-      const vh = innerHeight, q = clamp((-sec.getBoundingClientRect().top + vh * 0.6) / (sec.offsetHeight - vh * 0.5));
-      if (!reduced) {
-        const lost = smooth(0.34, 0.66, q) * 0.62, won = smooth(0.3, 0.6, q), k = lost.toFixed(2) + won.toFixed(2) + (q > 0.06);
-        if (k !== key) { key = k; lose.forEach((s, i) => { const g = hash(i, 8) < lost; s.style.opacity = q < 0.06 ? 0 : g ? 0.2 : 1; s.style.transform = g ? `translateY(${(4 + hash(i, 9) * 22).toFixed(0)}px)` : ''; }); gain.forEach((s, i) => { s.style.opacity = hash(i, 5) < won * 1.02 ? 1 : 0; }); }
-      }
+    if (gl) try { u = program(gl, FRAG); [0, 1, 2, 3, 4].forEach((i) => gl.uniform1i(u['u_f' + i], i)); } catch (e) { console.warn('touch', e.message); }
+    const io = near(sec, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([...[0, 1, 2, 3].map((i) => load(`assets/img/touch/${i}.webp`)), load('assets/dream/frames/2.jpg')]).then((ims) => { ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); }); ready = true; sec.classList.add('gl'); kick(); }).catch(() => {}); }, '1200px 0px');
+    // where the lit screen sits in the painting, in its own upright pixels
+    const TILT = 28 * Math.PI / 180, unturn = (x, y) => [x * Math.cos(TILT) + y * Math.sin(TILT), -x * Math.sin(TILT) + y * Math.cos(TILT)];
+    let run = 0, was = 0;
+    const kick = runner(sec, (t, dt) => {
+      const vh = innerHeight, top = sec.getBoundingClientRect().top, on = top <= 1; sec.classList.toggle('is-on', on);
+      if (!on) { run = line.run || 0; was = 0; return; }
+      const all = clamp(-top / (sec.offsetHeight - vh * 1.1)), e = reduced ? 1 : smooth(0, 1, clamp(all / 0.27)), q = clamp((all - 0.23) / 0.77);
+      run += dt * (0.5 + e) + Math.max(0, all - was) * 60; was = all;
       if (!ready) return;
       const cell = innerWidth < 600 ? 1.25 : 2, w = Math.round(cv.clientWidth / cell), hh = Math.round(cv.clientHeight / cell); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-      const iw = Math.min(Math.max(w, hh * 1.792), w / 0.6), f = w / iw; // on a phone the arm keeps its length and the dark takes the rest
-      gl.uniform2f(u.u_res, w, hh); gl.uniform2f(u.u_c, clamp(0.8 - f / 2, f / 2, 1 - f / 2), 0.48); gl.uniform1f(u.u_w, iw); gl.uniform1f(u.u_t, reduced ? 1.6 : t); gl.uniform1f(u.u_q, reduced ? Math.min(0.7, Math.max(0.36, q)) : q);
+      const iw = Math.min(Math.max(w, hh * 1.792), w / 0.6), f = w / iw, vx = innerWidth <= 900 ? 0.5 : 0.74; // on a phone the arm keeps its length and the dark takes the rest
+      // the camera: inside the screen, level with it, then back and round to the painting
+      const s0 = Math.min(0.92 * 52 / (vx * w), 188 / hh), s1 = 1600 / iw, s = s0 * Math.pow(s1 / s0, e), k = (s1 - s) / (s1 - s0);
+      const c0 = unturn(38.5 + (0.5 - vx) * w * s0, 5 + 0.03 * hh * s0), c1 = [clamp(0.8 - f / 2, f / 2, 1 - f / 2) * 1600 - 1045, 0.48 * 893 - 315];
+      gl.uniform2f(u.u_res, w, hh); gl.uniform2f(u.u_c, c1[0] + (c0[0] - c1[0]) * k, c1[1] + (c0[1] - c1[1]) * k); gl.uniform1f(u.u_s, s); gl.uniform1f(u.u_turn, TILT * (1 - smooth(0.25, 1, e))); gl.uniform1f(u.u_unit, hh * s0); gl.uniform1f(u.u_run, run); gl.uniform1f(u.u_e, e); gl.uniform1f(u.u_all, all);
+      gl.uniform1f(u.u_t, reduced ? 1.6 : t); gl.uniform1f(u.u_q, reduced ? Math.min(0.7, Math.max(0.36, q)) : q);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });
     if (reduced) addEventListener('scroll', kick, { passive: true });

@@ -50,7 +50,7 @@ a:hover { color: var(--acc-ink); }
   position: fixed; inset: 0 0 auto 0; z-index: 30;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: max(6px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) 6px max(var(--gutter), env(safe-area-inset-left));
-  transition: transform 0.35s ease;
+  transition: transform 0.35s ease, padding 0.35s ease;
   font: 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
   color: #fff; mix-blend-mode: difference;
 }
@@ -76,6 +76,13 @@ a:hover { color: var(--acc-ink); }
 }
 .index i { width: 2.4em; flex: none; font: 12px var(--mono); font-style: normal; letter-spacing: 0.14em; color: var(--acc-ink); }
 .index button { width: 100%; border-width: 0 0 1px; background: none; color: inherit; text-align: left; cursor: pointer; }
+/* the map, in the top right corner from the first scroll on */
+.mapbtn { position: fixed; z-index: 45; top: 8px; right: calc(var(--gutter) - 4px); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 2px solid #f6efe0; background: #0c0a09; color: #f6efe0; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity 0.25s, transform 0.25s, visibility 0.25s; }
+.mapbtn rect { fill: #f0391c; }
+.mapbtn rect:last-child { fill: #ffd83d; }
+.mapbtn:hover { background: #2a2320; }
+.is-scrolled .mapbtn { opacity: 1; visibility: visible; transform: none; }
+.is-scrolled .bar { padding-right: calc(var(--gutter) + 62px); }
 .index-open { overflow: hidden; }
 
 /* ---------- type ---------- */
@@ -275,15 +282,13 @@ button.btn { cursor: pointer; }
 .line__st a { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 60px; padding-top: 34px; font: 400 17px/1.2 var(--serif); text-decoration: none; }
 .line__st a:hover, .line__st [aria-current] { color: #ffd83d; }
 .line__st [aria-current] { text-decoration: underline; text-underline-offset: 4px; }
-.line__map { min-height: 44px; padding: 0 14px; border: 2px solid currentColor; background: none; color: inherit; font: 400 17px/1 var(--serif); cursor: pointer; }
-.line__map:hover { background: #f6efe0; color: #0c0a09; }
 dialog.map { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; overflow: auto; }
 .map__x { position: absolute; z-index: 2; right: var(--gutter); top: 24px; cursor: pointer; background: #000; border: 1px solid #857c72; color: var(--bone); }
 .map__x:hover { border-color: var(--acc); color: var(--acc); background: #000; }
 
 /* ---------- post-AI: the page dissolves into the dream ---------- */
 .post { position: relative; background: var(--night); color: var(--bone); --dream: 0; }
-.js .post { height: 330svh; margin-top: -150svh; }
+.js .post { height: 370svh; margin-top: -150svh; }
 .post__stick { position: relative; min-height: 100svh; overflow: hidden; display: grid; align-content: center; padding: 72px var(--gutter) 96px; }
 .js .post__stick { position: sticky; top: 0; height: 100svh; min-height: 0; }
 .dream { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
@@ -307,17 +312,17 @@ dialog.map { width: 100%; max-width: none; height: 100%; max-height: none; margi
 
 /* ---------- the touch ---------- */
 .touch { position: relative; background: #000; color: var(--bone); }
-.js .touch { height: 300svh; }
+.post__p + .post__p { margin-top: 0; padding-top: 0; }
+/* it lies over the end of the dream and takes the track from it, so the seam never shows */
+.js .touch { height: 460svh; margin-top: -100svh; background: none; visibility: hidden; pointer-events: none; }
+.js .touch.is-on { visibility: visible; }
+.touch__stick { background: #000; }
 .touch__stick { position: relative; min-height: 100svh; overflow: hidden; }
 .js .touch__stick { position: sticky; top: 0; height: 100svh; }
 .touch img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
 .touch.gl img { visibility: hidden; }
+.touch:not(.is-on) .layer { visibility: hidden; }
 .touch .layer { image-rendering: pixelated; }
-.touch__t { position: absolute; z-index: 3; left: var(--gutter); top: clamp(84px, 13svh, 130px); margin: 0; font: 400 clamp(38px, 5vw, 84px)/1.04 var(--display); max-width: 9.6em; text-shadow: 0 0 18px #000, 0 0 4px #000; }
-.touch__a, .touch__b { display: block; }
-.touch__b { margin-top: 0.3em; color: #ffb27c; }
-.tw { display: inline-block; white-space: nowrap; }
-.tw span { display: inline-block; }
 
 [data-hallucinate] { filter: blur(calc(var(--dream) * 0.9px)); text-shadow: calc(var(--dream) * 6px) 0 rgb(249 127 58 / calc(var(--dream) * 0.9)), calc(var(--dream) * -6px) calc(var(--dream) * 2px) rgb(90 170 255 / calc(var(--dream) * 0.7)); }
 .hw { display: inline-block; }
@@ -388,9 +393,8 @@ dialog.map { width: 100%; max-width: none; height: 100%; max-height: none; margi
   .js .kula .word { font-size: min(46vw, 25svh); }
   .js .kula .slot { inset: 19svh 0 34svh 0; }
   .js .line { height: 60px; padding: 0 6px; gap: 0; }
-  .line__map { display: none; }
   .line__st a { font-size: 14px; }
-    .js .post { height: 300svh; }
+    .js .post { height: 340svh; }
 
   .file { grid-template-columns: 1fr; padding: 18px 16px; }
   .file__ic { display: none; }
@@ -434,7 +438,7 @@ dialog.map { width: 100%; max-width: none; height: 100%; max-height: none; margi
   .drift li { max-width: calc(100vw - 2 * var(--gutter)); left: auto; right: auto; margin-left: var(--gutter); }
   .drift li:nth-child(1) { --dy: 8%; } .drift li:nth-child(2) { --dy: 13%; margin-left: 34%; } .drift li:nth-child(3) { --dy: 18%; }
   .drift li:nth-child(4) { --dy: 74%; } .drift li:nth-child(5) { display: none; } .drift li:nth-child(6) { --dy: 79.5%; margin-left: 24%; }
-  .js .touch { height: 260svh; }
+  .js .touch { height: 400svh; }
 }
 html:not(.js) .drift { position: relative; display: grid; gap: 4px; margin-top: 24px; }
 html:not(.js) .drift li, html:not(.js) .drift__src { position: static; }
