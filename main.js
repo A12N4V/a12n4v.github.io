@@ -1,6 +1,5 @@
 // a12n4v.github.io
 // The opening, then a run of posters. Each poster is one machine:
-// 1. map      the network in loose squares; pick a line or a station
 // 2. deha     marble statue; a lens (or the idle scan) shows the body inside
 // 3. sema     3D bust in riso halftone; EEG lines that can be plucked
 // 4. kula     two-colour woodcut; a graph whose nodes can be dragged
@@ -57,7 +56,7 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
     return t;
   }
 
-  // ---- 0. the bar: index menu on small screens, out of the way while reading
+  // ---- 0. the bar: the numerals, always there, and the index they open into
   (() => {
     const bar = document.querySelector('.bar'), btn = bar && bar.querySelector('.bar__menu'), idx = document.getElementById('index');
     if (!bar) return;
@@ -71,18 +70,6 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
       idx.addEventListener('click', (e) => { if (e.target.closest('a, button')) setOpen(false); }, true);
       addEventListener('keydown', (e) => { if (e.key === 'Escape' && !idx.hidden) setOpen(false); });
     }
-    let lastY = scrollY; const begun = () => root.classList.toggle('is-scrolled', scrollY > 24); begun();
-    addEventListener('scroll', () => {
-      const y = scrollY, d = y - lastY; begun();
-      if (Math.abs(d) > 8) { bar.classList.toggle('bar--away', d > 0 && y > 160 && (!idx || idx.hidden)); lastY = y; }
-    }, { passive: true });
-    bar.addEventListener('focusin', () => bar.classList.remove('bar--away'));
-    const links = [...bar.querySelectorAll('.bar__nav a')];
-    const spy = new IntersectionObserver((es) => es.forEach((e) => {
-      if (!e.isIntersecting) links.forEach((a) => { if (a.getAttribute('href') === '#' + e.target.id) a.removeAttribute('aria-current'); });
-      else links.forEach((a) => (a.getAttribute('href') === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
-    }), { rootMargin: '-45% 0px -50% 0px' });
-    links.forEach((a) => { const sec = document.querySelector(a.getAttribute('href')); if (sec) spy.observe(sec); });
   })();
 
   // ---- shared: a drawing loop that runs only near the viewport --------------
@@ -140,107 +127,6 @@ float b8(vec2 a) { return b2(a * 0.25) * 0.0625 + b2(a * 0.5) * 0.25 + b2(a); }`
     return [(a.left - b.left + (a.width - w) / 2) * s, (a.top - b.top + (a.height - h) / 2) * s, w * s, h * s];
   }
   const ease = (a, b, dt, k) => a + (b - a) * (reduced ? 1 : 1 - Math.exp(-dt * k));
-
-  // ---- 1. map -----------------------------------------------------------------
-  // The network as loose squares on black: every line is a run of cells on a ten
-  // unit grid, every station an 11 x 11 sigil in a warm frame, and in the middle a
-  // window that prints the picture of whichever station is picked, in five flat inks.
-  (() => {
-    const dlg = document.querySelector('dialog.map'); if (!dlg) return;
-    const box = dlg.querySelector('.map__box'), sts = [...dlg.querySelectorAll('.st')], btns = [...dlg.querySelectorAll('[data-line]')];
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.className = 'map__net'; cv.setAttribute('aria-hidden', 'true'); box.prepend(cv);
-    const INK = { M: '#f0391c', C: '#5b83ff', L: '#46b065' }, CREAM = '#f6efe0', HOT = '#f97f3a', WARM = '#4a4038';
-    const SIGIL = {
-      biology: '..#ooooo#../...#...#.../.....#...../...#...#.../..#ooooo#../..#.....#../..#ooooo#../...#...#.../.....#...../...#...#.../..#ooooo#..',
-      maths: '##########./##......##./.##......o./..##......./...##....../....##...../...##....../..##......./.##......o./##......##./##########.',
-      code: '.........../##........./.##......../..##......./...##....../....##...../...##....../..##......./.##..ooooo./##...ooooo./...........',
-      irvine: '.....#...../...##o##.../.##ooooo##./###########/.#..#.#..#./.#..#.#..#./.#..#.#..#./.#..#.#..#./.#..#.#..#./###########/ooooooooooo',
-      feedback: '...#####.../..#.....#../.#.......#./#.........#/#....o....#/#...ooo...#/#....o..#.#/#.......###/.#.......#./..#......../...#####...',
-      sema: '.........../....#....../....#....../...#.#...../...#.#...o./###..#..#.#/.....#.#.../......##.../......#..../.........../ooooooooooo',
-      kula: 'ooo.....ooo/o#o.....o#o/ooo.....ooo/...#...#.../....ooo..../....o#o..../....ooo..../...#...#.../ooo.....ooo/o#o.....o#o/ooo.....ooo',
-      signs: '.........../...#####.../.##.....##./#...ooo...#/#..oo#oo..#/#..o###o..#/#..oo#oo..#/#...ooo...#/.##.....##./...#####.../...........',
-      homonin: '....ooo..../....ooo..../.....o...../..#######../.#.#####.#./#..##o##..#/...#####.../...##.##.../...#...#.../...#...#.../..##...##..',
-      twins: '.ooo...###./.ooo...###./..o.....#../ooooo.#####/o.o.o.#.#.#/..o.....#../..o.....#../.o.o...#.#./.o.o...#.#./.o.o...#.#./...........',
-      ai: '..#..#..#../.#########./.#.......#./##...o...##/.#...o...#./.#.ooooo.#./.#...o...#./##...o...##/.#.......#./.#########./..#..#..#..',
-    };
-    Object.keys(SIGIL).forEach((k) => { SIGIL[k] = SIGIL[k].split('/'); });
-    const PIC = { homonin: 'posters/deha.webp', twins: 'posters/deha-x.webp', sema: 'posters/bust.webp', kula: 'posters/kula.webp', signs: 'posters/hermes.webp' }, REST = 'persona-frons.webp';
-    const RISO = [[8, 9, 20], [24, 44, 150], [56, 128, 70], [214, 196, 150], [240, 234, 222]];
-    let line = '', over = null, cells = null, key = '', beat = 0, timer = 0, pic = null, asked = '';
-
-    // print a picture small, in five inks, with grain in place of tone
-    function print(name) {
-      const src = 'assets/img/' + (PIC[name] || REST); if (src === asked) return; asked = src;
-      load(src).then((im) => {
-        if (asked !== src) return; const w = 125, h = 78, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
-        const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s, tall = im.naturalHeight > im.naturalWidth;
-        x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.drawImage(im, (w - dw) / 2, tall ? -dh * 0.04 : (h - dh) / 2, dw, dh);
-        const px = x.getImageData(0, 0, w, h), d = px.data, L = []; for (let i = 0; i < d.length; i += 4) L.push(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
-        const so = [...L].sort((a, b) => a - b), lo = so[Math.floor(L.length * 0.03)], hi = so[Math.floor(L.length * 0.97)];
-        L.forEach((v, i) => { const q = RISO[Math.round(clamp((v - lo) / Math.max(20, hi - lo) + (hash(i, 3) - 0.5) * 0.24) * 4)]; d[i * 4] = q[0]; d[i * 4 + 1] = q[1]; d[i * 4 + 2] = q[2]; d[i * 4 + 3] = 255; });
-        x.putImageData(px, 0, 0); pic = c; if (reduced) draw();
-      }).catch(() => {});
-    }
-    // walk each drawn path and keep the grid cells it crosses
-    function walk(tall) {
-      const u = tall ? 6 : 10;
-      return [...dlg.querySelectorAll(`.map__svg--${tall ? 'tall' : 'wide'} .track`)].map((p) => {
-        const out = [], len = p.getTotalLength(); let was = '';
-        for (let s = 0; s <= len; s += 1) { const q = p.getPointAtLength(s), x = Math.round(q.x / u) * u, y = Math.round(q.y / u) * u, k = x + ',' + y; if (k !== was) { out.push(x, y); was = k; } }
-        return { id: p.parentNode.dataset.ln, next: p.classList.contains('track--next'), u, pts: out };
-      });
-    }
-    function draw() {
-      const W = box.clientWidth, H = box.clientHeight, tall = innerWidth < 1280, s = Math.min(2, devicePixelRatio || 1); if (!W) return;
-      const k = `${W}x${H}${tall}`; if (k !== key) { key = k; cells = walk(tall); cv.width = Math.round(W * s); cv.height = Math.round(H * s); }
-      const f = tall ? 1 : W / 1200, lit = (id) => (over ? over.lines.includes(id) : !line || line === id), amp = reduced ? 0 : tall ? 0.45 : 0.8;
-      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, W, H); beat++;
-      cells.forEach((c, n) => {
-        const a = c.u * f * 0.78, m = c.pts.length / 2, reach = reduced ? m : beat * 5; g.fillStyle = INK[c.id];
-        for (let i = 0; i < m && i < reach; i++) {
-          const run = !reduced && ((i - beat + 9999) % 26) < 3, j = (q) => (hash(i * 7 + q + n * 991, beat) - 0.5) * 2 * amp;
-          if (c.next && (i % 2 || (!reduced && hash(i + n * 77, beat >> 2) < 0.25))) continue;
-          g.globalAlpha = lit(c.id) ? 1 : 0.18; g.fillStyle = run && lit(c.id) && !c.next ? CREAM : INK[c.id];
-          g.fillRect(c.pts[i * 2] * f - a / 2 + j(1), c.pts[i * 2 + 1] * f - a / 2 + j(2), a, a);
-        }
-      });
-      const b0 = tall && box.getBoundingClientRect();
-      sts.forEach((el) => {
-        const t = el.tile, hub = t.lines.length > 1, on = over ? over === t : !line || t.lines.includes(line), hot = over === t || (!over && !line && t.name === 'irvine');
-        let x = t.x * f, y = t.y * f; const u = tall ? 2 : Math.max(3, Math.round((hub ? 5 : 4) * f)), n = 15 * u;
-        if (tall) { const r = el.getBoundingClientRect(); x = t.c; y = r.top - b0.top + 22; if (hub) { x = 50; g.globalAlpha = on ? 1 : 0.25; g.fillStyle = CREAM; for (let i = 14; i <= 98; i += 6) g.fillRect(i, y - 2, 4.6, 4.6); } }
-        x = Math.round(x - n / 2); y = Math.round(y - n / 2); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(x - u, y - u, n + 2 * u, n + 2 * u);
-        g.globalAlpha = on ? 1 : 0.25; g.fillStyle = hot ? HOT : WARM; g.fillRect(x, y, n, u); g.fillRect(x, y + n - u, n, u); g.fillRect(x, y, u, n); g.fillRect(x + n - u, y, u, n);
-        if (hot) { g.fillRect(x - u, y - u, 2 * u, 2 * u); g.fillRect(x + n - u, y + n - u, 2 * u, 2 * u); }
-        const G = SIGIL[t.name], buzz = !reduced && over === t;
-        for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const v = G[j][i]; if (v === '.') continue; g.fillStyle = v === 'o' ? CREAM : hub ? INK[t.lines[i % 3]] : INK[t.lines[0]]; const q = buzz ? (hash(i * 13 + j, beat) - 0.5) * u * 0.6 : 0; g.fillRect(x + (i + 2) * u + q, y + (j + 2) * u - q, u, u); }
-      });
-      if (!tall && pic) {
-        const w = 250 * f, h = 156 * f, x = Math.round(640 * f - w / 2), y = Math.round(300 * f - h / 2), T = 9;
-        g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(pic, x, y, w, h); g.fillStyle = WARM;
-        for (const [a, b] of [[x - T, y - T], [x + w + T, y - T], [x - T, y + h + T], [x + w + T, y + h + T]]) { g.fillRect(a - 5, b, 11, 1); g.fillRect(a, b - 5, 1, 11); }
-      }
-      g.globalAlpha = 1;
-    }
-    const pick = (t) => { over = t; dlg.classList.toggle('is-over', !!t); sts.forEach((e) => e.classList.toggle('is-hot', e.tile === t)); print(t ? t.name : ''); if (reduced) draw(); };
-    sts.forEach((el) => {
-      const v = (n) => parseFloat(el.style.getPropertyValue(n)), a = el.querySelector('a');
-      el.tile = { name: el.dataset.st, lines: el.dataset.on.split(' '), x: v('--x'), y: v('--y'), c: v('--c') };
-      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(el.tile); }); el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') pick(null); });
-      el.addEventListener('focusin', () => pick(el.tile)); el.addEventListener('focusout', () => pick(null));
-      if (a) { el.classList.add('st--go'); el.addEventListener('click', (e) => { if (!e.target.closest('a')) a.click(); }); }
-      else el.addEventListener('click', (e) => { if (e.pointerType !== 'mouse') pick(over === el.tile ? null : el.tile); });
-    });
-    btns.forEach((b) => b.addEventListener('click', () => {
-      const on = b.getAttribute('aria-pressed') !== 'true'; line = on ? b.dataset.line : '';
-      btns.forEach((o) => o.setAttribute('aria-pressed', String(on && o === b)));
-      if (on) dlg.dataset.line = line; else delete dlg.dataset.line; if (reduced) draw();
-    }));
-    const open = () => { dlg.showModal(); dlg.scrollTop = 0; beat = 0; pick(null); draw(); clearInterval(timer); if (!reduced) timer = setInterval(() => { if (!document.hidden) draw(); }, 80); };
-    document.querySelectorAll('.map__open').forEach((b) => b.addEventListener('click', open));
-    dlg.addEventListener('close', () => clearInterval(timer)); addEventListener('resize', () => { if (dlg.open) draw(); });
-    dlg.addEventListener('click', (ev) => { if (ev.target.closest('.map__x, a[href^="#"]')) dlg.close(); });
-  })();
 
   // ---- 2. deha ----------------------------------------------------------------
   (() => {
@@ -707,10 +593,10 @@ void main() {
       }
     }
     if (!reduced) setInterval(() => { if (!document.hidden && nav.classList.contains('is-up')) squares(); }, 80);
-    let busy = 0;
+    const bar = document.querySelector('.bar'), tops = [...bar.querySelectorAll('.bar__nav a')]; let busy = 0, was = -1;
     function tick() {
       busy = 0; const vh = innerHeight, top = (e) => e.getBoundingClientRect().top;
-      nav.classList.toggle('is-up', top(ride) < vh * 0.35);
+      const up = top(ride) < vh * 0.35; nav.classList.toggle('is-up', up); bar.classList.toggle('is-solid', up);
       const e = touch.getBoundingClientRect(), c = top(con);
       const rr = ride.getBoundingClientRect(); if (rr.bottom <= 0) line.pos = 4; else if (rr.top >= vh) line.pos = 0; // jumped clean past it
       let q = line.pos; if (q >= 3.99) q = c < vh ? 5 + clamp(1 - c / (vh * 0.7)) : 4 + smooth(0, 1, clamp((vh * 1.15 - e.bottom + vh * 0) / (vh * 0.9)));
@@ -718,6 +604,9 @@ void main() {
         const near1 = Math.round(q); last = q; if (reduced) squares();
         as.forEach((l, i) => { if (i === near1) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
       }
+      // the bar at the top names the same place: Form, Signs and Memory are all Work
+      const here = up ? [0, 1, 1, 1, 2, 3, 4][Math.round(q)] : -1;
+      if (here !== was) { was = here; tops.forEach((l, i) => { if (i === here) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); }
       if (Math.abs(line.pos - (line.seen || 0)) > 0.0005) { line.seen = line.pos; ask(); }
     }
     const ask = () => { if (!busy) busy = requestAnimationFrame(tick); };
@@ -798,83 +687,71 @@ void main() {
   })();
 
   // ---- 5e. the touch: a finger, a phone, and the body answering --------------------
-  // The camera backs out of the dream's track and finds it playing on a phone. Four
-  // registered frames from Homonin's Touch sequence follow: the arm reaches out of the
-  // dark in dither; contact lights the phone; vessels, nerves, then muscle and bone
-  // run back down the arm from the fingertip; and it all goes to dust before Articles.
+  // The camera backs out of the dream's track and finds it playing on a phone. Then the
+  // clip: a finger on the glass, six frames (dither, dark, skin, vessels, nerves, muscle)
+  // cut thirty to the second for a second and a half, ending on skin. Then dust.
   (() => {
     const sec = document.querySelector('.touch'); if (!sec) return;
     const cv = sec.querySelector('.layer');
     const FRAG = `precision highp float;
-uniform vec2 u_res, u_c; uniform float u_t, u_q, u_s, u_turn, u_unit, u_run, u_e, u_all; uniform sampler2D u_f0, u_f1, u_f2, u_f3, u_f4;
+uniform vec2 u_res, u_c; uniform float u_t, u_s, u_turn, u_unit, u_run, u_e, u_all, u_k, u_dust, u_g, u_fade; uniform sampler2D u_f0, u_f1, u_f2, u_f3, u_f4, u_f5, u_f6;
 ${GLSL_LIB}
-float sm(float a, float b, float x) { return smoothstep(a, b, x); }
 void main() {
   vec2 fc = gl_FragCoord.xy, s = (vec2(fc.x, u_res.y - fc.y) - 0.5 * u_res) * u_s;
-  vec2 px = u_c + vec2(s.x * cos(u_turn) + s.y * sin(u_turn), -s.x * sin(u_turn) + s.y * cos(u_turn)), uv = (px + vec2(1045.0, 315.0)) / vec2(1600.0, 893.0);
-  // o: the same point in the phone's upright pixels; sd: distance to its lit screen
-  vec2 o = vec2(px.x * 0.88295 - px.y * 0.46947, px.x * 0.46947 + px.y * 0.88295), bx = abs(o - vec2(38.5, 11.7)) - vec2(52.0, 112.7) + 14.0;
-  float sd = length(max(bx, 0.0)) + min(max(bx.x, bx.y), 0.0) - 14.0; vec2 nt = abs(o - vec2(40.0, -101.0)) - vec2(29.0, 9.0); sd = max(sd, -max(nt.x, nt.y));
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-  vec2 d = (uv - vec2(0.655, 0.375)) * vec2(1.792, 1.0); float b = b8(fc), r = length(d) + (fbm(uv * 9.0) - 0.5) * 0.16;
-  float hit = sm(0.19, 0.24, u_q), ring = 0.0;
-  // rings on the painting itself: one hard one at contact, then slow ones
-  float pulse = (u_q - 0.19) * 9.0; ring += exp(-pow((r - pulse) * 16.0, 2.0)) * step(0.0, pulse) * step(pulse, 1.8);
-  ring += hit * 0.35 * exp(-pow((r - fract(u_t * 0.22) * 1.2) * 30.0, 2.0)) * (1.0 - fract(u_t * 0.22));
-  vec2 w = uv + normalize(d + 0.0001) * ring * 0.012;
-  vec3 col = texture2D(u_f0, w).rgb, base = col; float edge = 0.0, k;
-  k = (u_q - 0.27) * 11.0; col = mix(col, texture2D(u_f1, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
-  k = (u_q - 0.42) * 11.0; col = mix(col, texture2D(u_f2, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
-  k = (u_q - 0.57) * 11.0; col = mix(col, texture2D(u_f3, w).rgb, step(r, k)); edge += exp(-abs(r - k) * 34.0);
-  col = mix(col, vec3(1.0, 0.62, 0.28), clamp(edge * 0.8 + ring * 0.7, 0.0, 0.9));
-  // before contact, and again at the end, only two inks
-  float lum = dot(base, vec3(0.3, 0.59, 0.11)), glow = exp(-dot(d - vec2(0.0, -0.03), d - vec2(0.0, -0.03)) * 26.0);
-  float ink = step(b * 0.62 + 0.13, lum * (1.0 - glow * (1.0 - hit) * 0.8));
-  float reach = step(uv.x + (n(uv * 24.0) - 0.5) * 0.12, mix(-0.12, 0.8, sm(0.0, 0.19, u_q)));
-  float colour = sm(0.2, 0.3, u_q) * (1.0 - sm(0.76, 0.84, u_q));
-  float seen = colour >= 1.0 ? 1.0 : step(h(floor(fc / 3.0)), colour);
-  vec3 bone = vec3(0.91, 0.886, 0.85) * ink * max(reach, hit);
-  col = mix(bone, floor(col * 6.0 + b) / 6.0, seen);
-  // the screen: the track goes on playing, and turns to light when it is touched
-  float body = 1.0 - max(reach, hit); col = mix(col, vec3(0.91, 0.886, 0.85) * step(b + 0.02, sd < 9.0 ? 0.34 : 0.5 * exp(-(sd - 9.0) / 34.0)), body * step(0.0, sd));
-  if (sd < 0.0) {
-    vec2 g = vec2(o.x - 38.5, 5.0 - o.y) / u_unit; float lit = step(length((o - vec2(20.0, 30.0)) / 170.0) + (b - 0.5) * 0.3, hit * 1.6 - 0.3), ink = 0.0;
-    vec3 sky = floor(texture2D(u_f4, vec2(0.5) + (o - vec2(38.5, 11.7)) / vec2(400.0, 226.0) * (0.9 - 0.2 * sin(u_t * 0.1))).rgb * 4.0 + b) / 4.0 * sm(0.15, 0.8, u_e);
-    if (g.y < -0.004) {
-      float z = 0.53 / -g.y, x = g.x * z / 0.24, rail = 1.0 - step(0.1, abs(abs(x) - 1.0)), tie = step(abs(x), 1.7) * step(fract((z + u_run) / 0.8), 0.33) * step(z, 18.0);
-      ink = max(rail, tie) * step(b + 0.01, exp(-z * 0.05) * 1.15);
-      sky *= 1.0 - 0.75 * step(abs(x), 2.1);
+  vec2 px = u_c + vec2(s.x * cos(u_turn) + s.y * sin(u_turn), -s.x * sin(u_turn) + s.y * cos(u_turn)), uv = (px + vec2(1036.0, 309.0)) / vec2(1323.0, 874.0);
+  float b = b8(floor(fc / u_g)); vec3 col = vec3(0.0);
+  if (u_k >= 0.0) {
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    col = (u_k < 0.5 ? texture2D(u_f0, uv) : u_k < 1.5 ? texture2D(u_f1, uv) : u_k < 2.5 ? texture2D(u_f2, uv) : u_k < 3.5 ? texture2D(u_f3, uv) : u_k < 4.5 ? texture2D(u_f4, uv) : texture2D(u_f5, uv)).rgb;
+    // where the picture is shorter than the screen it has no frame
+    col *= step(b * 0.98, mix(1.0, smoothstep(0.0, 0.16, uv.y) * smoothstep(1.0, 0.84, uv.y), u_fade));
+    // dust: pixels leave from the phone outward
+    float r = length((uv - vec2(0.81, 0.35)) * vec2(1.514, 1.0)), gone = u_dust * 1.75;
+    col *= step(gone, h(floor(fc / u_g)) * 0.5 + 0.02 + clamp(r, 0.0, 1.2) + step(gone, 0.0001));
+  } else {
+    // o: the same point in the phone's upright pixels; sd: distance to its screen
+    vec2 o = vec2(px.x * 0.88295 - px.y * 0.46947, px.x * 0.46947 + px.y * 0.88295), bx = abs(o - vec2(38.5, 11.7)) - vec2(52.0, 112.7) + 14.0;
+    float sd = length(max(bx, 0.0)) + min(max(bx.x, bx.y), 0.0) - 14.0; vec2 nt = abs(o - vec2(40.0, -101.0)) - vec2(29.0, 9.0); sd = max(sd, -max(nt.x, nt.y));
+    if (sd >= 0.0) col = vec3(0.91, 0.886, 0.85) * step(b + 0.02, sd < 9.0 ? 0.34 : 0.5 * exp(-(sd - 9.0) / 34.0));
+    else {
+      vec2 g = vec2(o.x - 38.5, 5.0 - o.y) / u_unit; float ink = 0.0;
+      vec3 sky = floor(texture2D(u_f6, vec2(0.5) + (o - vec2(38.5, 11.7)) / vec2(400.0, 226.0) * (0.9 - 0.2 * sin(u_t * 0.1))).rgb * 4.0 + b) / 4.0 * smoothstep(0.15, 0.8, u_e);
+      if (g.y < -0.004) {
+        float z = 0.53 / -g.y, x = g.x * z / 0.24, rail = 1.0 - step(0.1, abs(abs(x) - 1.0)), tie = step(abs(x), 1.7) * step(fract((z + u_run) / 0.8), 0.33) * step(z, 18.0);
+        ink = max(rail, tie) * step(b + 0.01, exp(-z * 0.05) * 1.15);
+        sky *= 1.0 - 0.75 * step(abs(x), 2.1);
+      }
+      col = mix(sky, vec3(0.91, 0.886, 0.85), ink);
+      // a player's bar along the bottom
+      float bar = step(abs(o.y - 106.0), 1.3) * step(abs(o.x - 38.5), 38.0) * step(0.3, u_e); col = mix(col, o.x < 0.5 + 76.0 * u_all ? vec3(0.94, 0.22, 0.11) : vec3(0.55), bar);
     }
-    vec3 scr = mix(mix(sky, vec3(0.91, 0.886, 0.85), ink), mix(vec3(1.0), vec3(0.2, 0.12, 0.08), ink * 0.3), lit);
-    // a player's bar along the bottom
-    float bar = step(abs(o.y - 106.0), 1.3) * step(abs(o.x - 38.5), 38.0) * step(0.3, u_e); scr = mix(scr, o.x < 0.5 + 76.0 * u_all ? vec3(0.94, 0.22, 0.11) : vec3(0.55), bar);
-    float open = max(1.0 - max(reach, hit), sm(0.86, 0.94, lum)); col = mix(col, scr, open);
   }
-  // dust: pixels leave from the phone outward
-  float gone = sm(0.84, 0.99, u_q) * 1.5; col *= step(gone, h(floor(fc / 2.0)) * 0.5 + 0.02 + clamp(r, 0.0, 1.0) * 0.98 + step(gone, 0.0001));
-  // the picture has no frame
-  float f = sm(0.0, 0.16, uv.y) * sm(1.0, 0.84, uv.y) * sm(1.0, 0.85, uv.x); col *= step(b * 0.98, f);
   gl_FragColor = vec4(col, 1.0);
 }`;
     const gl = cv.getContext('webgl', { antialias: false }); let u = null, ready = false;
-    if (gl) try { u = program(gl, FRAG); [0, 1, 2, 3, 4].forEach((i) => gl.uniform1i(u['u_f' + i], i)); } catch (e) { console.warn('touch', e.message); }
-    const io = near(sec, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([...[0, 1, 2, 3].map((i) => load(`assets/img/touch/${i}.webp`)), load('assets/dream/frames/2.jpg')]).then((ims) => { ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); }); ready = true; sec.classList.add('gl'); kick(); }).catch(() => {}); }, '1200px 0px');
+    if (gl) try { u = program(gl, FRAG); [0, 1, 2, 3, 4, 5, 6].forEach((i) => gl.uniform1i(u['u_f' + i], i)); } catch (e) { console.warn('touch', e.message); }
+    const io = near(sec, (on) => { if (!on || !u) return; io.disconnect(); Promise.all([...[0, 1, 2, 3, 4, 5].map((i) => load(`assets/img/touch/${i}.webp`)), load('assets/dream/frames/2.jpg')]).then((ims) => { ims.forEach((im, i) => { gl.activeTexture(gl.TEXTURE0 + i); texture(gl, im); }); ready = true; sec.classList.add('gl'); kick(); }).catch(() => {}); }, '1200px 0px');
     // where the lit screen sits in the painting, in its own upright pixels
     const TILT = 28 * Math.PI / 180, unturn = (x, y) => [x * Math.cos(TILT) + y * Math.sin(TILT), -x * Math.sin(TILT) + y * Math.cos(TILT)];
-    let run = 0, was = 0;
+    const OUT = 0.42, CUTS = 44; // the zoom-out's share of the scroll; the clip's last cut, on skin
+    let run = 0, was = 0, clip = -1;
     const kick = runner(sec, (t, dt) => {
       const vh = innerHeight, top = sec.getBoundingClientRect().top, on = top <= 1; sec.classList.toggle('is-on', on);
-      if (!on) { run = line.run || 0; was = 0; return; }
-      const all = clamp(-top / (sec.offsetHeight - vh * 1.1)), e = reduced ? 1 : smooth(0, 1, clamp(all / 0.27)), q = clamp((all - 0.23) / 0.77);
+      if (!on) { run = line.run || 0; was = 0; clip = -1; return; }
+      const all = clamp(-top / (sec.offsetHeight - vh * 1.1)), e = reduced ? 1 : smooth(0, 1, clamp(all / OUT));
       run += dt * (0.5 + e) + Math.max(0, all - was) * 60; was = all;
       if (!ready) return;
-      const cell = innerWidth < 600 ? 1.25 : 2, w = Math.round(cv.clientWidth / cell), hh = Math.round(cv.clientHeight / cell); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-      const iw = Math.min(Math.max(w, hh * 1.792), w / 0.6), f = w / iw, vx = innerWidth <= 900 ? 0.5 : 0.74; // on a phone the arm keeps its length and the dark takes the rest
+      // the clip runs on its own clock once the phone is in place, and rewinds on the way back up
+      if (all < OUT - 0.02) clip = -1; else if (all >= OUT) clip = clip < 0 ? 0 : clip + dt;
+      const k = reduced ? 2 : clip < 0 ? -1 : Math.min(CUTS, Math.floor(clip * 30)) % 6;
+      const dens = k < 0 ? (innerWidth < 600 ? 0.8 : 0.5) : Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dens), hh = Math.round(cv.clientHeight * dens);
+      if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
+      const iw = Math.min(Math.max(w, hh * 1.514), w / 0.6), f = w / iw, vx = innerWidth <= 900 ? 0.5 : 0.74; // on a phone the arm keeps its length and the dark takes the rest
       // the camera: inside the screen, level with it, then back and round to the painting
-      const s0 = Math.min(0.92 * 52 / (vx * w), 188 / hh), s1 = 1600 / iw, s = s0 * Math.pow(s1 / s0, e), k = (s1 - s) / (s1 - s0);
-      const c0 = unturn(38.5 + (0.5 - vx) * w * s0, 5 + 0.03 * hh * s0), c1 = [clamp(0.8 - f / 2, f / 2, 1 - f / 2) * 1600 - 1045, 0.48 * 893 - 315];
-      gl.uniform2f(u.u_res, w, hh); gl.uniform2f(u.u_c, c1[0] + (c0[0] - c1[0]) * k, c1[1] + (c0[1] - c1[1]) * k); gl.uniform1f(u.u_s, s); gl.uniform1f(u.u_turn, TILT * (1 - smooth(0.25, 1, e))); gl.uniform1f(u.u_unit, hh * s0); gl.uniform1f(u.u_run, run); gl.uniform1f(u.u_e, e); gl.uniform1f(u.u_all, all);
-      gl.uniform1f(u.u_t, reduced ? 1.6 : t); gl.uniform1f(u.u_q, reduced ? Math.min(0.7, Math.max(0.36, q)) : q);
+      const s0 = Math.min(0.92 * 52 / (vx * w), 188 / hh), s1 = 1323 / iw, s = s0 * Math.pow(s1 / s0, e), j = (s1 - s) / (s1 - s0);
+      const c0 = unturn(38.5 + (0.5 - vx) * w * s0, 5 + 0.03 * hh * s0), c1 = [clamp(0.96 - f / 2, f / 2, 1 - f / 2) * 1323 - 1036, 0.48 * 874 - 309];
+      gl.uniform2f(u.u_res, w, hh); gl.uniform2f(u.u_c, c1[0] + (c0[0] - c1[0]) * j, c1[1] + (c0[1] - c1[1]) * j); gl.uniform1f(u.u_s, s); gl.uniform1f(u.u_turn, TILT * (1 - smooth(0.25, 1, e))); gl.uniform1f(u.u_unit, hh * s0); gl.uniform1f(u.u_run, run); gl.uniform1f(u.u_e, e); gl.uniform1f(u.u_all, all);
+      gl.uniform1f(u.u_k, k); gl.uniform1f(u.u_dust, smooth(0.8, 0.98, all)); gl.uniform1f(u.u_g, k < 0 ? 1 : 3 * dens); gl.uniform1f(u.u_fade, iw / 1.514 < hh - 1 ? 1 : 0); gl.uniform1f(u.u_t, reduced ? 1.6 : t);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });
     if (reduced) addEventListener('scroll', kick, { passive: true });

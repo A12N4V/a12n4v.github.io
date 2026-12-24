@@ -6,11 +6,11 @@ A static page: `index.html`, `style.css`, `main.js`. Only articles have a build 
 
 1. **Opening, on beige.** The name set around the persona.
 2. **The ride.** One pinned stage, two screens of scroll, four stations: Control, Form (Homonin), Signs (Sema), Memory (Kula). Each is paired with one thinker: Wiener, Turing, Uexküll, Cajal.
-3. **Post-AI.** The track runs into a dream; words swap and meaning comes apart. The view then pulls back to show the track playing on a phone; a hand reaches it and the body lights up from the fingertip.
+3. **Post-AI.** The track runs into a dream; words swap and meaning comes apart. The view then pulls back to show the track playing on a phone; a finger touches it and the arm flickers through its layers.
 4. **Articles.** A list that fills itself from `articles/`.
 5. **Contact.** Hermes, from Semaphora, in black, white and beige.
 
-A line of squares along the bottom shows where you are. The map button, top right once you scroll, opens the whole network.
+A line of squares along the bottom shows where you are. The numerals along the top stay put, and Index opens them as a full list.
 
 ## Adding an article
 

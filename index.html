@@ -25,11 +25,11 @@
   <header class="bar">
     <a class="bar__mark" href="#top" aria-label="Arnav Sharma, top of page">A12N4V</a>
     <nav class="bar__nav" aria-label="Sections">
-      <a href="#about"><i>II</i> About</a>
-      <a href="#homonin"><i>III</i> Work</a>
-      <a href="#post"><i>IV</i> Post-AI</a>
-      <a href="#articles"><i>V</i> Articles</a>
-      <a href="#contact"><i>VI</i> Contact</a>
+      <a href="#about"><i>II</i> <span>About</span></a>
+      <a href="#homonin"><i>III</i> <span>Work</span></a>
+      <a href="#post"><i>IV</i> <span>Post-AI</span></a>
+      <a href="#articles"><i>V</i> <span>Articles</span></a>
+      <a href="#contact"><i>VI</i> <span>Contact</span></a>
     </nav>
     <button class="bar__menu" type="button" aria-expanded="false" aria-controls="index">Index</button>
   </header>
@@ -41,7 +41,6 @@
       <li><a href="#post"><i>IV</i>Post-AI</a></li>
       <li><a href="#articles"><i>V</i>Articles</a></li>
       <li><a href="#contact"><i>VI</i>Contact</a></li>
-      <li><button class="map__open" type="button" aria-haspopup="dialog"><i>VII</i>Map</button></li>
     </ol>
   </nav>
 
@@ -172,7 +171,7 @@
     <!-- the touch: the end of the track, from Homonin ------------------------ -->
     <section class="touch" aria-label="The touch">
       <div class="touch__stick">
-        <img src="assets/img/touch/1.webp" width="1600" height="893" loading="lazy" alt="A painted arm reaches out and touches a glowing phone; from the fingertip, the vessels inside the arm light up." />
+        <img src="assets/img/touch/3.webp" width="1600" height="893" loading="lazy" alt="A painted arm reaches out and touches a glowing phone; from the fingertip, the vessels inside the arm light up." />
         <canvas class="layer" aria-hidden="true"></canvas>
       </div>
     </section>
@@ -222,49 +221,6 @@
       <li><a href="#contact">Contact</a></li>
     </ol>
   </nav>
-  <button class="mapbtn map__open" type="button" aria-haspopup="dialog" aria-label="Map" title="Map"><svg viewBox="0 0 32 26" width="32" height="26" aria-hidden="true"><path d="M3.5 3.5v9.5h12.5v9.5M16 13h12.5V3.5" fill="none" stroke="currentColor" stroke-width="3"/><g><rect x="0" y="0" width="7" height="7"/><rect x="12.5" y="9.5" width="7" height="7"/><rect x="12.5" y="19" width="7" height="7"/><rect x="25" y="0" width="7" height="7"/></g></svg></button>
-
-  <dialog class="map" aria-labelledby="map-h">
-    <button class="btn map__x" type="button">Close</button>
-      <header class="map__head">
-        <div>
-          <h2 id="map-h">The whole network</h2>
-          <p>Every line so far, and where I am building them next.</p>
-        </div>
-        <div class="map__key" role="group" aria-label="Highlight a line">
-          <button type="button" data-line="M" aria-pressed="false"><i class="px px--M" aria-hidden="true"></i>Medicine</button>
-          <button type="button" data-line="C" aria-pressed="false"><i class="px px--C" aria-hidden="true"></i>Computation</button>
-          <button type="button" data-line="L" aria-pressed="false"><i class="px px--L" aria-hidden="true"></i>Cybernetics loop</button>
-        </div>
-      </header>
-      <div class="map__fit">
-        <div class="map__box">
-          <svg class="map__svg map__svg--wide" viewBox="0 0 1200 620" aria-hidden="true">
-            <g data-ln="L"><path class="track" d="M400,300 V120 L460,60 H820 L880,120 V480 L820,540 H460 L400,480 Z" /></g>
-            <g data-ln="M"><path class="track" d="M80,120 H210 L380,290 H420 L540,170 H740 L860,290 H880" /><path class="track track--next" d="M880,290 H900 L1020,170 H1120" /></g>
-            <g data-ln="C"><path class="track" d="M60,480 H210 L380,310 H420 L540,430 H740 L860,310 H880" /><path class="track track--next" d="M880,310 H900 L1020,430 H1120" /></g>
-          </svg>
-          <svg class="map__svg map__svg--tall" viewBox="0 0 112 968" aria-hidden="true">
-            <g data-ln="L"><path class="track" d="M80,286 V726 L92,738 L104,726 V286 L92,274 Z" /></g>
-            <g data-ln="M"><path class="track" d="M20,22 V726" /><path class="track track--next" d="M20,726 V814" /></g>
-            <g data-ln="C"><path class="track" d="M50,110 V726" /><path class="track track--next" d="M50,726 V902" /></g>
-          </svg>
-          <ol class="map__st">
-            <li data-st="biology" data-on="M" class="st st--below on-M" style="--x:80;--y:120;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Biology</h3><p>One of three places it started.</p></div></li>
-            <li data-st="maths" data-on="C" class="st st--below on-C" style="--x:60;--y:480;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Mathematics</h3><p>The second.</p></div></li>
-            <li data-st="code" data-on="C" class="st st--below on-C" style="--x:200;--y:480;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Code</h3><p>The third.</p></div></li>
-            <li data-st="irvine" data-on="M C L" class="st st--left on-M on-C on-L st--x" style="--x:400;--y:300;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">You are here</span><h3>UC Irvine</h3><p>Undergraduate.</p></div></li>
-            <li data-st="feedback" data-on="L" class="st st--above st--wide on-L" style="--x:640;--y:60;--c:80px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Feedback</h3><p>Treating medicine as a control problem.</p></div></li>
-            <li data-st="sema" data-on="M" class="st st--above st--wide on-M" style="--x:640;--y:170;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#sema">Sema</a></h3><p>Signals: a whole EEG recording on one screen.</p></div></li>
-            <li data-st="kula" data-on="C" class="st st--below st--wide on-C" style="--x:640;--y:430;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#kula">Kula</a></h3><p>Memory: a git repository as a knowledge graph.</p></div></li>
-            <li data-st="signs" data-on="L" class="st st--below st--wide on-L" style="--x:640;--y:540;--c:80px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3>Signs</h3><p>Treating models as signs.</p></div></li>
-            <li data-st="homonin" data-on="M C L" class="st st--right on-M on-C on-L st--x" style="--x:880;--y:300;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><h3><a href="#homonin">Homonin</a></h3><p>An open-source interface for medical data. Every line stops here.</p></div></li>
-            <li data-st="twins" data-on="M" class="st st--above on-M" style="--x:1120;--y:170;--c:20px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">Under construction</span><h3>Biodigital twins</h3><p>Where the Medicine line is headed.</p></div></li>
-            <li data-st="ai" data-on="C" class="st st--below on-C" style="--x:1120;--y:430;--c:50px"><span class="st__mark" aria-hidden="true"></span><div class="st__say"><span class="tag">Under construction</span><h3>Medical AI</h3><p>Where the Computation line is headed.</p></div></li>
-          </ol>
-        </div>
-      </div>
-  </dialog>
 
   <script src="main.js" defer></script>
 </body>
