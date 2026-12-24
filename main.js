@@ -4,7 +4,7 @@
 // 3. sema     3D bust in riso halftone; EEG lines that can be plucked
 // 4. kula     two-colour woodcut; a graph whose nodes can be dragged
 // 5. lineage  Wiener, Uexkull, Turing and Cajal, paired with the stations; the
-//             line of squares along the bottom; the post-AI dream; the touch
+//             nav's place marker; the post-AI dream; the touch
 // 6. hermes   the Semaphora mark, engraved and lit by the pointer
 // 7. seams    dithered fades, and the retro wipes driven by the scroll
 // Everything draws only while near the viewport, and holds still for
@@ -569,48 +569,21 @@ void main() {
     stns.forEach((s, i) => s.el.addEventListener('focusin', () => { if (Math.round(at()) !== i || Math.abs(at() - i) > 0.2) go(i, 'auto'); }));
   })();
 
-  // ---- 5c. the line along the bottom ----------------------------------------------
+  // ---- 5c. where you are, marked in the nav -------------------------------------------
   (() => {
-    const nav = document.querySelector('.line'); if (!nav) return;
-    const st = nav.querySelector('.line__st'), as = [...st.querySelectorAll('a')], ride = document.querySelector('.ride');
-    const touch = document.querySelector('.touch'), art = document.getElementById('articles'), con = document.getElementById('contact'), cv = document.createElement('canvas'), g = cv.getContext('2d');
-    cv.className = 'line__sq'; cv.setAttribute('aria-hidden', 'true'); st.before(cv);
-    // the line as loose squares: a block of nine at each station, a single file between.
-    // They fill as you travel and never quite sit still; the faster the ride, the more they shake.
-    let shake = 0, beat = 0, last = -1;
-    function squares() {
-      const w = st.clientWidth, h = 32, s = Math.min(2, devicePixelRatio || 1), n = as.length, seg = w / n, u = w < 600 ? 6 : 8, gap = w < 600 ? 2 : 3, a = u + gap, q = Math.max(0, last), now = Math.round(q); if (!w) return;
-      if (cv.width !== Math.round(w * s)) { cv.width = Math.round(w * s); cv.height = h * s; cv.style.width = w + 'px'; cv.style.left = st.offsetLeft + 'px'; }
-      g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, w, h); beat++;
-      const amp = reduced ? 0 : 0.7 + Math.min(3, shake * 60); shake *= 0.75;
-      const sq = (x, y, at, k, hot) => {
-        const on = at <= q + 0.02, j = (m) => (hash(k * 7 + m, beat) - 0.5) * 2 * amp * (hot ? 1.5 : 1), front = !reduced && !on && at < q + 0.3 && hash(k, beat + 5) < 0.3;
-        g.fillStyle = hot && on ? '#ffd83d' : on || front ? '#f0391c' : '#5a5048'; g.fillRect(x - u / 2 + j(1), y - u / 2 + j(2), u, u);
-      };
-      for (let i = 0; i < n; i++) {
-        const cx = (i + 0.5) * seg; for (let k = 0; k < 9; k++) sq(cx + (k % 3 - 1) * a, h / 2 + (Math.floor(k / 3) - 1) * a, i, i * 40 + k, i === now);
-        if (i < n - 1) { const from = cx + a * 2, room = seg - a * 4, m = Math.max(1, Math.floor(room / a) + 1); for (let k = 0; k < m; k++) { const x = from + (m > 1 ? k * room / (m - 1) : room / 2); sq(x, h / 2, i + (x - cx) / seg, i * 40 + 9 + k, false); } }
-      }
-    }
-    if (!reduced) setInterval(() => { if (!document.hidden && nav.classList.contains('is-up')) squares(); }, 80);
-    const bar = document.querySelector('.bar'), tops = [...bar.querySelectorAll('.bar__nav a')]; let busy = 0, was = -1;
+    const bar = document.querySelector('.bar'), tops = [...bar.querySelectorAll('.bar__nav a')], ride = document.querySelector('.ride');
+    const touch = document.querySelector('.touch'), con = document.getElementById('contact'); let busy = 0, was = -1;
     function tick() {
-      busy = 0; const vh = innerHeight, top = (e) => e.getBoundingClientRect().top;
-      const up = top(ride) < vh * 0.35; nav.classList.toggle('is-up', up); bar.classList.toggle('is-solid', up);
-      const e = touch.getBoundingClientRect(), c = top(con);
-      const rr = ride.getBoundingClientRect(); if (rr.bottom <= 0) line.pos = 4; else if (rr.top >= vh) line.pos = 0; // jumped clean past it
-      let q = line.pos; if (q >= 3.99) q = c < vh ? 5 + clamp(1 - c / (vh * 0.7)) : 4 + smooth(0, 1, clamp((vh * 1.15 - e.bottom + vh * 0) / (vh * 0.9)));
-      q = Math.max(0, q); if (q !== last) { shake = Math.max(shake, Math.min(1, last < 0 ? 0 : Math.abs(q - last)));
-        const near1 = Math.round(q); last = q; if (reduced) squares();
-        as.forEach((l, i) => { if (i === near1) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
-      }
-      // the bar at the top names the same place: Form, Signs and Memory are all Work
-      const here = up ? [0, 1, 1, 1, 2, 3, 4][Math.round(q)] : -1;
+      busy = 0; const vh = innerHeight, rr = ride.getBoundingClientRect(), up = rr.top < vh * 0.35; bar.classList.toggle('is-solid', up);
+      if (rr.bottom <= 0) line.pos = 4; else if (rr.top >= vh) line.pos = 0; // jumped clean past it
+      let q = line.pos; if (q >= 3.99) { const c = con.getBoundingClientRect().top; q = c < vh ? 5 + clamp(1 - c / (vh * 0.7)) : 4 + smooth(0, 1, clamp((vh * 1.15 - touch.getBoundingClientRect().bottom) / (vh * 0.9))); }
+      // Form, Signs and Memory are all Work
+      const here = up ? [0, 1, 1, 1, 2, 3, 4][Math.round(Math.max(0, q))] : -1;
       if (here !== was) { was = here; tops.forEach((l, i) => { if (i === here) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); }
       if (Math.abs(line.pos - (line.seen || 0)) > 0.0005) { line.seen = line.pos; ask(); }
     }
     const ask = () => { if (!busy) busy = requestAnimationFrame(tick); };
-    addEventListener('scroll', () => { ask(); setTimeout(ask, 250); setTimeout(ask, 700); }, { passive: true }); addEventListener('resize', () => { ask(); if (reduced) squares(); }); ask();
+    addEventListener('scroll', () => { ask(); setTimeout(ask, 250); setTimeout(ask, 700); }, { passive: true }); addEventListener('resize', ask); ask();
   })();
 
   // ---- 5d. post-AI: the track runs on into the dream ---------------------------------

@@ -10,7 +10,7 @@ A static page: `index.html`, `style.css`, `main.js`. Only articles have a build 
 4. **Articles.** A list that fills itself from `articles/`.
 5. **Contact.** Hermes, from Semaphora, in black, white and beige.
 
-A line of squares along the bottom shows where you are. The numerals along the top stay put, and Index opens them as a full list.
+The numerals stay on screen, along the top on wide screens and along the bottom on phones, and mark where you are. Index opens them as a full list.
 
 ## Adding an article
 
