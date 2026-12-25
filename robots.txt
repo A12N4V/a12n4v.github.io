@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://a12n4v.github.io/eddy/sitemap.xml
+Sitemap: https://a12n4v.github.io/pippindie/sitemap.xml
